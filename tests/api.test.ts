@@ -7,6 +7,36 @@ import type { GoogleAccess } from '../server/google.js';
 import { snapshot } from './fixtures.js';
 import type { ActivityView } from '../shared/types.js';
 
+test('結束活動學生收到新活動通知，加入下一場後仍可讀舊結果', async () => {
+  const store = new QuizStore(':memory:'); const teacher = store.session(); store.teacher(teacher.id, 'teacher');
+  const one = store.session(); const a = store.create('teacher', '舊活動', 1, ['1'], null, snapshot());
+  store.join(one.id, a.id, 1, '舊組'); store.start(a.id); store.submit(one.id, a.id, '1', ['舊答案']); store.end(a.id);
+  const fake: GoogleAccess = { authenticated: () => true, read: async () => snapshot(), list: async () => [], write: async () => {} };
+  const app = createQuizApp(store, fake, 'http://localhost:5173');
+  await new Promise<void>(done => app.http.listen(0, '127.0.0.1', done));
+  const address = app.http.address(); assert.ok(address && typeof address !== 'string');
+  const url = `http://127.0.0.1:${address.port}`;
+  const request = (sid: string, path: string, body?: unknown) => fetch(url + '/api' + path, { headers: { Cookie: `quiz_sid=${sid}`, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }) });
+  const socket = connect(url, { extraHeaders: { Cookie: `quiz_sid=${one.id}` }, transports: ['websocket'], forceNew: true });
+  try {
+    await new Promise<void>((done, reject) => { socket.once('connect', done); socket.once('connect_error', reject); });
+    await request(teacher.id, '/source', { spreadsheetId: 'fixture' });
+    const changed = new Promise<void>((done, reject) => { const timeout = setTimeout(() => reject(new Error('未收到活動通知')), 2000); socket.once('changed', () => { clearTimeout(timeout); done(); }); });
+    const created = await request(teacher.id, '/activities', { title: '下一場', groups: 2, selected: ['1'], duration: null });
+    assert.equal(created.status, 201); const next = await created.json() as { id: string }; await changed;
+    const list = await (await request(one.id, '/activities')).json() as { id: string }[];
+    assert.ok(list.some(x => x.id === next.id)); assert.ok(list.some(x => x.id === a.id));
+    assert.equal((await request(one.id, `/activities/${next.id}/join`, { number: 2, name: '新組' })).status, 200);
+    const me = await (await request(one.id, '/me')).json() as { activity: string }; assert.equal(me.activity, next.id);
+    const old = await (await request(one.id, `/activities/${a.id}`)).json() as ActivityView;
+    assert.equal(old.mine?.name, '舊組'); assert.equal(old.submissions[0].answers[0], '舊答案');
+    const rivals = [store.session(), store.session()];
+    const joined = await Promise.all(rivals.map((s, i) => request(s.id, `/activities/${next.id}/join`, { number: 1, name: `競爭組${i}` })));
+    assert.equal(joined.filter(r => r.ok).length, 1); assert.equal(joined.filter(r => r.status === 400).length, 1);
+    assert.equal(store.groups(next.id).filter(g => rivals.some(s => s.id === g.sid)).length, 1);
+  } finally { socket.disconnect(); await app.close(); }
+});
+
 test('fixture 整合：師生資料隔離、Socket.IO 不洩漏他組送出、結束自動回寫與重試', async () => {
   const store = new QuizStore(':memory:'); const teacher = store.session(); store.teacher(teacher.id, 'teacher');
   const a = store.create('teacher', '整合活動', 2, ['1', '2', '3'], null, snapshot());

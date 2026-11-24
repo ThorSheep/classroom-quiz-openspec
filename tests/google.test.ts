@@ -8,6 +8,32 @@ function gateway(request: (...args: unknown[]) => Promise<unknown>) {
   const instance = new GoogleGateway({ clientId: '', clientSecret: '', redirectUri: 'http://localhost:3001/api/auth/google/callback' });
   Object.defineProperty(instance, 'request', { value: request }); return instance;
 }
+
+test('AC-GNA-04：非法識別與缺少第一工作表不改讀其他來源', async () => {
+  let calls = 0;
+  const g = gateway(async () => { calls++; return { properties: { title: 'fixture' }, sheets: [] }; });
+  await assert.rejects(g.read('owner', '../invalid'), /識別無效/);
+  assert.equal(calls, 0);
+  await assert.rejects(g.read('owner', 'fixture'), /第一工作表不存在/);
+  assert.equal(calls, 1);
+  let step = 0;
+  const missing = gateway(async () => ++step === 1
+    ? { properties: { title: 'fixture' }, sheets: [{ properties: { index: 0, sheetId: 1, title: '第一張' } }] }
+    : { sheets: [{ properties: { index: 1, sheetId: 2, title: '第二張' } }] });
+  await assert.rejects(missing.read('owner', 'fixture'), /無法讀取第一工作表/);
+});
+
+test('AC-GNA-02/04、GNW-07：Google 錯誤轉為可重試說明，不回傳假清單或洩漏原始錯誤', async () => {
+  for (const [status, message] of [[401, /授權已失效/], [403, /讀取.*編輯權限/], [404, /找不到線上試算表/], [500, /檢查連線後重試/], [undefined, /檢查連線後重試/]] as const) {
+    const g = new GoogleGateway({ clientId: '', clientSecret: '', redirectUri: 'http://localhost:3101/api/auth/google/callback' });
+    const client = { request: async () => { throw Object.assign(new Error('fixture-private-detail'), { response: status ? { status } : undefined }); } };
+    Object.defineProperty(g, 'clients', { value: new Map([['owner', client]]) });
+    await assert.rejects(g.list('owner'), message);
+    assert.equal(g.authenticated('owner'), status !== 401);
+    if (status === 401) Object.defineProperty(g, 'clients', { value: new Map([['owner', client]]) });
+    await assert.rejects(g.read('owner', 'fixture'), message);
+  }
+});
 test('AC-GNA-03：transport fixture 僅讀取第一工作表，範圍依真實名稱組成', async () => {
   const sheet = fixture([1, 3], 2, 3); const urls: string[] = [];
   const g = gateway(async (_owner, raw) => {
@@ -43,6 +69,23 @@ test('AC-GNW-04：API 未確認整題成功時不得顯示成功', async () => {
     const g = gateway(async () => response); g.read = async () => original;
     await assert.rejects(g.write('owner', original, original.questions[1], ['a', 'b']), /未確認/);
   }
+});
+
+test('AC-GNW-06/07：回應遺失重試寫相同答案，403 寫入失敗不誤報成功', async () => {
+  const original = snapshot(); const payloads: unknown[] = []; let lost = true;
+  const g = gateway(async (...args) => {
+    payloads.push(args[3]);
+    if (lost) { lost = false; throw new Error('fixture 已寫入但回應遺失'); }
+    return { totalUpdatedCells: 1, responses: [{ updatedCells: 1 }] };
+  });
+  g.read = async () => original;
+  await assert.rejects(g.write('owner', original, original.questions[0], ['固定答案']), /回應遺失/);
+  await g.write('owner', original, original.questions[0], ['固定答案']);
+  assert.deepEqual(payloads[0], payloads[1]);
+  const denied = new GoogleGateway({ clientId: '', clientSecret: '', redirectUri: 'http://localhost:3101/api/auth/google/callback' });
+  Object.defineProperty(denied, 'clients', { value: new Map([['owner', { request: async () => { throw { response: { status: 403 } }; } }]]) });
+  denied.read = async () => original;
+  await assert.rejects(denied.write('owner', original, original.questions[0], ['固定答案']), /編輯權限/);
 });
 test('AC-GNW-09：第一工作表被替換或題目內容衝突時不發出寫入', async () => {
   const original = snapshot(); let writes = 0;

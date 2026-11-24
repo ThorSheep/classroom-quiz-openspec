@@ -12,6 +12,30 @@ function setup(clock?: () => number) {
   const one = store.session(); const two = store.session(); store.join(one.id, a.id, 1, '火箭隊'); store.join(two.id, a.id, 2, '海風隊');
   return { store, a, one, two };
 }
+
+test('AC-GP-11/12/13：結束後加入下一場，舊結果與組名保留', () => {
+  const { store, a, one } = setup();
+  try {
+    const next = store.create('teacher', '下一場', 2, ['1'], null, snapshot());
+    assert.throws(() => store.join(one.id, next.id, 2, '新組'), /等待原活動結束/);
+    store.start(a.id);
+    store.submit(one.id, a.id, '1', ['原答案']);
+    assert.throws(() => store.join(one.id, next.id, 2, '新組'), /等待原活動結束/);
+    store.end(a.id);
+    assert.throws(() => store.join(one.id, a.id, 3, '改組'), /不能改組/);
+    assert.throws(() => store.join(one.id, next.id, 2, ' '), /必填/);
+    assert.equal(store.session(one.id).activity, a.id);
+    store.join(one.id, next.id, 2, '新組');
+    assert.equal(store.session(one.id).activity, next.id);
+    assert.equal(store.session(one.id).groupNo, 2);
+    const old = store.view(one.id, a.id, false);
+    assert.equal(old.mine?.name, '火箭隊');
+    assert.equal(old.submissions[0].answers[0], '原答案');
+    assert.equal(old.submissions[0].rank, 1);
+    assert.equal(store.jobs(a.id).length, 1);
+    assert.throws(() => store.submit(one.id, a.id, '3', ['重送']), /請先加入/);
+  } finally { store.close(); }
+});
 test('AC-GP-03/04/05/06：組名必填、唯一占用、身分鎖定', () => {
   const { store, a, one } = setup(); const outsider = store.session();
   assert.throws(() => store.join(outsider.id, a.id, 3, '  '), /必填/);
@@ -44,6 +68,21 @@ test('AC-GP-02/07：開始後不能新加入，但既有身分可恢復並續答
   assert.throws(() => store.join(other.id, a.id, 3, '晚到'), /不能再加入/);
   store.submit(one.id, a.id, '1', ['a']); assert.equal(store.session(one.id).activity, a.id);
   store.submit(one.id, a.id, '3', ['b']); assert.equal(store.submissions(a.id).length, 2); store.close();
+});
+
+test('AC-AS-03、QA-06：活動範圍與手動結束優先於畫面倒數', () => {
+  let now = 1000; const { store, a, one } = setup(() => now);
+  try {
+    const stranger = store.session(); store.start(a.id);
+    assert.throws(() => store.submit(stranger.id, a.id, '1', ['a']), /請先加入/);
+    assert.throws(() => store.submit(one.id, a.id, '99', ['a']), /完整填答/);
+    now = 2000; store.end(a.id);
+    assert.throws(() => store.submit(one.id, a.id, '1', ['a']), /搶答階段/);
+    assert.throws(() => store.join(stranger.id, a.id, 3, '晚到'), /不能再加入/);
+    assert.equal(store.submissions(a.id).length, 0);
+    const untimed = store.create('teacher', '不倒數', 1, ['1'], null, snapshot()); store.start(untimed.id);
+    now += 1_000_000; store.expire(); assert.equal(store.activity(untimed.id).phase, 'RUNNING');
+  } finally { store.close(); }
 });
 test('AC-GNA-08/09、QA-01/02：準備可重載、選題失效處理、開始後凍結', () => {
   const { store, a } = setup(); const changed = snapshot(); changed.questions = changed.questions.slice(0, 1);

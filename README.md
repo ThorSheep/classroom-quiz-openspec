@@ -92,3 +92,5 @@ openspec validate add-local-guided-notes-quiz --strict
 - 403／權限不足：授權可讀不代表有編輯權限；以可編輯測試副本重試。
 - 未完成雲端設定：首頁可預覽，但建立真實活動需要完成 Google OAuth；不會自動切換為離線假資料。
 - 埠號已被占用：例如改 `PORT=3101`、`VITE_API_PORT=3101`，並同步修改 `.env` 及 Google Cloud 的 Redirect URI 為 `http://localhost:3101/api/auth/google/callback`。若用編譯後本機模式，也將 `FRONTEND_ORIGIN` 改為 `http://localhost:3101`；開發前端仍使用 5173。不要停止其他不明程式。
+
+學生原活動結束後，可按「加入其他活動」選擇準備中的下一場並重新選組取名；未結束前不能切換。活動紀錄保留舊結果，同一活動內仍不能改組或改名。

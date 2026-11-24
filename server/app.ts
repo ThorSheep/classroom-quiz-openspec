@@ -49,7 +49,8 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
       const s = store.session(socket.data.sid as string);
       const teacher = s.owner === a.owner && !!s.owner && google.authenticated(s.owner);
       // 搶答中別組送出不通知學生，避免藉事件時間推知作答狀況。
-      if (teacher || (s.activity === id && (!submitter || s.id === submitter || a.phase === 'ENDED')) || (!s.activity && !s.owner && a.phase !== 'RUNNING' && !submitter)) socket.emit('changed', { id });
+      const browsing = !s.owner && (!s.activity || store.activity(s.activity).phase === 'ENDED');
+      if (teacher || (s.activity === id && (!submitter || s.id === submitter || a.phase === 'ENDED')) || (browsing && a.phase !== 'RUNNING' && !submitter)) socket.emit('changed', { id });
     }
   };
   async function jobs() {
@@ -92,7 +93,8 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
   });
   app.get('/api/activities', (_req, res) => {
     store.expire().forEach(id => notify(id)); const s = session(res);
-    res.json(store.activities().filter(a => s.owner ? a.owner === s.owner : s.activity ? a.id === s.activity : a.phase === 'PREPARING')
+    const canJoin = !s.activity || store.activity(s.activity).phase === 'ENDED';
+    res.json(store.activities().filter(a => s.owner ? a.owner === s.owner : store.groups(a.id).some(g => g.sid === s.id) || (canJoin && a.phase === 'PREPARING'))
       .map(a => ({ id: a.id, title: a.title, phase: a.phase, groups: a.phase === 'PREPARING' ? store.groups(a.id).map(g => ({ number: g.number, available: !g.sid })) : [] })));
   });
   app.post('/api/activities', (req, res) => {

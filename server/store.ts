@@ -55,7 +55,8 @@ export class QuizStore {
   join(sid: string, id: string, number: number, name: string) {
     return this.transaction(() => {
       const a = this.activity(id); const s = this.session(sid);
-      if (s.owner || s.activity) throw new Error('此瀏覽器已選擇身分，不能改組或改名；請使用獨立瀏覽器。');
+      if (s.owner || (s.activity && this.activity(s.activity).phase !== 'ENDED')) throw new Error('此瀏覽器已選擇身分，不能改組或改名；請等待原活動結束。');
+      if (this.groups(id).some(g => g.sid === sid)) throw new Error('同一活動不能改組或改名。');
       if (a.phase !== 'PREPARING') throw new Error('搶答已開始或結束，不能再加入。');
       if (!name.trim()) throw new Error('組名必填，不能只有空白。');
       const result = this.db.prepare('UPDATE groups SET name=?,sid=? WHERE activity=? AND number=? AND sid IS NULL').run(name.trim(), sid, id, number);
@@ -123,7 +124,7 @@ export class QuizStore {
   view(sid: string, id: string, authenticated: boolean): ActivityView {
     const a = this.activity(id); const s = this.session(sid);
     const teacher = !!s.owner && s.owner === a.owner && authenticated;
-    const mine = s.activity === id ? this.groups(id).find(g => g.sid === sid) : undefined;
+    const mine = this.groups(id).find(g => g.sid === sid);
     if (!teacher && !mine) throw new Error('請以老師登入或加入該活動。');
     const publicResults = a.phase === 'ENDED';
     const submissions = this.submissions(id).filter(x => teacher || publicResults || x.groupNo === mine?.number).map(x => {

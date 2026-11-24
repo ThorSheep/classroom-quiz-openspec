@@ -2,7 +2,7 @@
 
 ## Context
 
-動機與能力範圍見 proposal.md；外部行為見 specs 下六個能力。專案頂層目前只有文件與 OpenSpec，未觀察到應用程式或測試框架。本 change 的最高專案需求依據為本次對話中使用者已確認的內容，後續明確確認取代先前內容；有效 OpenSpec 產物為正式規劃與驗收依據，已讀作業說明與提供範本作為補充。重新產生的 AGENTS.md 與共同需求基線僅為低優先級跨組協調及跨裝置接續指南，不能覆蓋上述來源或增加進入 Apply 的前置條件；其他未在本次對話採納的文件／change 不自動成為需求依據。
+動機與能力範圍見 proposal.md；外部行為見 specs 下六個能力。目前已建立應用程式及測試框架，實際驗證證據見 docs/verification.md。本 change 的最高專案需求依據為本次對話中使用者已確認的內容，後續明確確認取代先前內容；有效 OpenSpec 產物為正式規劃與驗收依據，已讀作業說明與提供範本作為補充。重新產生的 AGENTS.md 與共同需求基線僅為低優先級跨組協調及跨裝置接續指南，不能覆蓋上述來源或增加進入 Apply 的前置條件；其他未在本次對話採納的文件／change 不自動成為需求依據。
 
 使用者已要求 Apply，並確認前端 React＋TypeScript＋Vite、後端 Node.js＋TypeScript＋Express、即時同步 Socket.IO 及 SQLite。活動、組別、已送出答案與回寫紀錄須跨程序重啟保留，未送出草稿暫不保存。其他未決設計不因局部選型確認而視為已核准。Google 整合仍須真正連網，不能以靜態 fixture 取代正式 Google API。
 
@@ -110,13 +110,13 @@ flowchart LR
 
 ### D-07 OAuth 設定方案
 
-使用者已確認 Token 僅保存在後端記憶體、重啟後老師重新登入。以下工程設定依已確認技術棧及 Google 官方流程採用；尚未建立真實憑證或完成線上授權：
+使用者已確認 Token 僅保存在後端記憶體、重啟後老師重新登入。以下工程設定依已確認技術棧及 Google 官方流程採用；使用者已完成本機憑證設定與線上授權；人工驗證紀錄見 docs/verification.md：
 
 - 使用 Google OAuth Web application 用戶端，由 Express 處理 authorization code 流程；預設 Redirect URI 為 `http://localhost:3001/api/auth/google/callback`，須與 Google Cloud 登錄完全一致。
 - 啟用 Drive API 與 Sheets API；Drive 清單查詢試算表 MIME type，處理分頁，以檔案 ID 選取。建議 scopes 為 `openid`、`email`、`https://www.googleapis.com/auth/drive.metadata.readonly` 及 `https://www.googleapis.com/auth/spreadsheets`，分別支援老師識別、檔案清單與試算表讀寫；不要求完整 Drive 內容寫入 scope。
 - OAuth state 綁定發起的後端工作階段並一次性驗證；老師權限由後端 Google 身分決定，不接受前端自行指定老師角色。登入成功只回傳必要身分狀態，不把 Token 放入 Socket.IO 資料或前端儲存。
 - 建議 Google Access Token 及取得的 Refresh Token 僅保存於後端記憶體，程序重啟或授權失效後重新登入；SQLite 保留活動、組別、作答與回寫工作，不保存 Google Token。未授權時失敗回寫保留待重試，不誤報成功。此處「重新登入」指重新建立本機授權狀態，不代表 Google 每次必定重新顯示同意畫面。
-- OAuth Client ID／Secret 由裝置本機設定提供，只有不含秘密的 `.env.example` 可提交；不讀取或輸出真實憑證。Google Cloud 專案、用戶端與測試帳號設定是否已備妥仍需實際確認，線上驗收時由使用者完成登入與授權。
+- OAuth Client ID／Secret 由裝置本機設定提供，只有不含秘密的 `.env.example` 可提交；不讀取或輸出真實憑證。Google Cloud 專案、用戶端與測試帳號已由使用者完成設定，真實授權由使用者操作並回報。
 
 依據：[Google Web Server OAuth](https://developers.google.com/identity/protocols/oauth2/web-server)、[Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)、[Sheets scopes](https://developers.google.com/workspace/sheets/api/scopes)。這些文件是技術查證來源，不替代使用者對 Token 保存行為的確認。
 
@@ -134,7 +134,7 @@ flowchart LR
 
 沒有既有正式應用程式資料需要遷移。Apply 已新增前後端、SQLite 初始 schema、測試與設定範例；資料庫初始化採 CREATE TABLE IF NOT EXISTS，不以重新啟動清空資料。主 specs 尚未同步，change 未歸檔。
 
-已收到 Apply 指示且 OQ 已解決；程式位於 GitHub repository 的 feature/local-guided-notes-quiz 分支。後續依 tasks 完成 Cloud 設定、真實 Google 讀寫、完整 UI 人工驗收及交付。線上寫入使用可編輯測試副本；目前只能回報單元／fixture 與 HTTP 檢查結果。Apply 不代表授權對原範本寫入或部署。
+已收到 Apply 指示且 OQ 已解決；程式位於 GitHub repository 的 feature/local-guided-notes-quiz 分支。Cloud 設定及線上正常流程已由使用者驗證，後續依 tasks 完成 AC 對照及交付。線上寫入使用可編輯測試副本；紀錄區分自動化測試與使用者人工回報，不宣稱代理已直接操作驗證全部畫面。Apply 不代表授權對原範本寫入或部署。
 
 完成後依作業要求驗證老師與至少兩組學生，準備 5 分鐘內 Demo 及需提交的文件／程式連結。通過驗證並確認後才能歸檔；不得因文件存在就宣稱功能完成。
 
@@ -151,3 +151,7 @@ flowchart LR
 | OQ-05（已解決） | 來源結構變動後重新辨識；有成功答案的非空作答區覆寫 | 原快照與結果不變，唯一核對後採新位置；已有作答值以本次最快答案覆寫，無人作答不寫入，歧義不猜寫 |
 
 上述 OQ 已解決。後續若發現影響行為的新增歧義，另行記錄並確認；不可把未完成的 Google 線上測試視為已通過。
+
+### D-09 活動結束後接續參與（使用者已確認）
+
+學生明確選擇「加入其他活動」後才顯示加入表單，不因新活動出現自動切換。後端交易檢查原活動已結束及目標仍準備中，再更新 sessions 的目前活動；groups 的歷史 sid、組名、submissions 與 jobs 不刪除。同一活動的歷史占用仍禁止改組改名。清單列出已參與活動，並在目前活動結束後加入準備中的活動；Socket.IO 通知結束活動參與者更新清單。歷史結果依 groups.sid 授權，提交仍須 sessions.activity 對應且正在搶答。重新整理恢復最近加入活動，同瀏覽器其他分頁由同步事件更新。
