@@ -9,7 +9,7 @@
 | Node | 使用 bundled Node 24.22.3。初次 npm wrapper 使用 Node 18 曾出現 engine 警告；後續明確使用 Node 24，未降低版本要求。 |
 | 安裝 | npm install 成功，已產生 package-lock.json。 |
 | lint／typecheck／build | 均通過，命令為 README 的 npm run lint、npm run typecheck、npm run build。 |
-| npm test | 16 項通過；HTTP／Socket.IO 測試因沙箱網路隔離，在獲准後於沙箱外執行。 |
+| npm test | 共 17 項分組執行通過：原 16 項完整測試通過後，新增 A1／零起始索引案例並重跑相關 9 項；HTTP／Socket.IO 測試因沙箱網路隔離，在獲准後於沙箱外執行。 |
 | 編譯後 HTTP | 3001 被占用，未停止其他程序；改 localhost:3101 後，首頁、/api/me、/api/activities 均回應 200。未設定 OAuth 時顯示 guest／未授權及空清單，不產生假題目。 |
 | OpenSpec | 主要 change 嚴格驗證通過。另一個僅有 proposal 的 classroom-quiz-guided-notes 缺 delta specs，不能宣稱全部 change 成功。 |
 

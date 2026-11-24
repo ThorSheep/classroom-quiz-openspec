@@ -28,6 +28,15 @@ test('AC-GNW-01/08/10：transport fixture 重新定位、完整題號批次 RAW 
   assert.deepEqual(body.data.map(d => d.values[0][0]), ['=1+1', '後來的答案']);
   assert.ok(body.data[0].range.endsWith('M15')); assert.ok(body.data[1].range.endsWith('M16'));
 });
+test('AC-GNA-05：表格移至 A1、Google 省略零起始索引及 sheetId=0 仍可辨識', async () => {
+  const sheet = fixture([2], -3, -1); let calls = 0;
+  const g = gateway(async () => {
+    calls++;
+    if (calls === 1) return { properties: { title: 'A1 fixture' }, sheets: [{ properties: { index: 1, sheetId: 9, title: '第二張' } }, { properties: { title: '第一張' } }] };
+    return { sheets: [{ properties: { title: '第一張' }, merges: sheet.merges.map(m => ({ ...m, startColumnIndex: m.startColumnIndex || undefined, startRowIndex: m.startRowIndex || undefined })), data: [{ rowData: sheet.values.map(row => ({ values: row.map(formattedValue => ({ formattedValue })) })) }] }] };
+  });
+  const parsed = await g.read('owner', 'fixture'); assert.equal(parsed.sheetId, 0); assert.equal(parsed.sheetTitle, '第一張'); assert.equal(parsed.questions[0].parts.length, 2);
+});
 test('AC-GNW-04：API 未確認整題成功時不得顯示成功', async () => {
   const original = snapshot();
   for (const response of [{ totalUpdatedCells: 1, responses: [{ updatedCells: 1 }] }, { totalUpdatedCells: 2, responses: [{ updatedCells: 2 }] }]) {

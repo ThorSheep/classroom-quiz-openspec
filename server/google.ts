@@ -65,18 +65,19 @@ export class GoogleGateway implements GoogleAccess {
     if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('試算表識別無效，請從清單重新選擇。');
     const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}`;
     const metadata = await this.request<{ properties: { title: string }; sheets?: RawSheet[] }>(owner, `${base}?fields=properties(title),sheets(properties)`);
-    const first = metadata.sheets?.slice().sort((a, b) => a.properties.index - b.properties.index)[0];
+    const first = metadata.sheets?.slice().sort((a, b) => (a.properties.index ?? 0) - (b.properties.index ?? 0))[0];
     if (!first) throw new Error('第一工作表不存在，請修正來源後重新載入。');
     const params = new URLSearchParams({ ranges: `'${first.properties.title.replaceAll("'", "''")}'`, fields: 'sheets(properties,merges,data(startRow,startColumn,rowData(values(formattedValue))))' });
     const response = await this.request<{ sheets?: RawSheet[] }>(owner, `${base}?${params}`);
-    const sheet = response.sheets?.find(s => s.properties.sheetId === first.properties.sheetId);
+    const sheet = response.sheets?.find(s => (s.properties.sheetId ?? 0) === (first.properties.sheetId ?? 0));
     if (!sheet) throw new Error('無法讀取第一工作表，請確認權限後重試。');
     const values: string[][] = [];
     for (const block of sheet.data ?? []) (block.rowData ?? []).forEach((row, i) => {
       const r = (block.startRow ?? 0) + i; values[r] ??= [];
       (row.values ?? []).forEach((cell, j) => { values[r][(block.startColumn ?? 0) + j] = cell.formattedValue ?? ''; });
     });
-    return parseSheet(id, { sheetId: sheet.properties.sheetId, title: sheet.properties.title, values, merges: sheet.merges ?? [] }, metadata.properties.title);
+    const merges = (sheet.merges ?? []).map(m => ({ ...m, startRowIndex: m.startRowIndex ?? 0, startColumnIndex: m.startColumnIndex ?? 0 }));
+    return parseSheet(id, { sheetId: sheet.properties.sheetId ?? 0, title: sheet.properties.title, values, merges }, metadata.properties.title);
   }
   async write(owner: string, snapshot: Snapshot, question: Question, answers: string[]) {
     const current = await this.read(owner, snapshot.spreadsheetId);

@@ -27,7 +27,7 @@
 - [tasks](openspec/changes/add-local-guided-notes-quiz/tasks.md)
 - [共同需求基線](共同需求基線.md)：方便另一組閱讀的衍生摘要。
 
-本次同步時：6 個能力、23 項需求、50 個情境；程式與自動化測試已建立，設計 OQ 全數解決。前端 React／TypeScript／Vite，後端 Node.js／TypeScript／Express、Socket.IO、SQLite。16 項本機測試及 lint／typecheck／build 通過，詳細證據見 docs/verification.md。尚缺 Google Cloud 設定、真實 Google 讀寫與完整人工／視覺驗收，不得宣稱全部驗收完成；最新進度以 CLI 與 tasks 為準。
+本次同步時：6 個能力、23 項需求、50 個情境；程式與自動化測試已建立，設計 OQ 全數解決。前端 React／TypeScript／Vite，後端 Node.js／TypeScript／Express、Socket.IO、SQLite。17 項本機測試（分組執行）及 lint／typecheck／build 通過，詳細證據見 docs/verification.md。尚缺 Google Cloud 設定、真實 Google 讀寫與完整人工／視覺驗收，不得宣稱全部驗收完成；最新進度以 CLI 與 tasks 為準。
 
 Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）；目前開發分支為 `feature/local-guided-notes-quiz`。Node.js 需 24 或更新版本。啟動、Cloud 設定及命令見 README.md；不要沿用別台裝置的 bundled runtime 絕對路徑。
 
