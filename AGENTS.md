@@ -1,0 +1,102 @@
+# AGENTS.md — 跨裝置接續與跨組協調指南
+
+更新日期：2026-11-24
+
+定位：由目前 OpenSpec 產物衍生的**低優先級輔助指南**。本文件幫助代理定位工作、接續進度及整理跨組差異，不是額外需求基線或核准門檻。
+
+## 1. 優先順序與使用邊界
+
+本專案的需求與工作範圍依序參照：
+
+1. 使用者最新明確指示及當前工作脈絡中已確認的對話。
+2. 對應指示的有效 OpenSpec 產物：proposal、specs、design、tasks；規劃建議、未決事項與已核准內容須分開辨識。
+3. 使用者提供的作業說明及範本，作為補充依據。
+4. 本文件、共同需求基線及其他接續／協調摘要。
+
+本文件與共同需求基線不能覆蓋對話或有效 OpenSpec 產物，不能以摘要中的舊內容阻止已明確授權的工作，也不能替未決設計作主。遇到落差先依可確認的上游內容修正摘要；若上游本身有影響需求的歧義，提出具體問題，不用本文件自行裁決。
+
+本指南不改變工具本身的操作限制，也不宣稱另一小組已核准或採用目前需求。不額外要求重複許可、固定回覆模板、Issue 建立或特定人員核准；依使用者授權及當前原生工作流程執行。
+
+## 2. 目前工作入口
+
+主要 change 為 `add-local-guided-notes-quiz`，相對路徑：
+
+- [proposal](openspec/changes/add-local-guided-notes-quiz/proposal.md)
+- [specs](openspec/changes/add-local-guided-notes-quiz/specs/)
+- [design](openspec/changes/add-local-guided-notes-quiz/design.md)
+- [tasks](openspec/changes/add-local-guided-notes-quiz/tasks.md)
+- [共同需求基線](共同需求基線.md)：方便另一組閱讀的衍生摘要。
+
+本次同步時：6 個能力、24 項需求、53 個情境；程式與自動化測試已建立，設計 OQ 全數解決。前端 React／TypeScript／Vite，後端 Node.js／TypeScript／Express、Socket.IO、SQLite。23 項完整本機回歸測試及 lint／typecheck／build 通過，詳細證據見 docs/verification.md。Google Cloud、真實讀寫、移位、失敗重試及重啟恢復已由使用者人工回報成功；53 個 AC 已建立證據索引，尚缺 Demo／交付，不得宣稱全部驗收完成；最新進度以 CLI 與 tasks 為準。
+
+Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）；已驗證版本的來源分支為 `feature/local-guided-notes-quiz`；使用者已要求透過 PR 合併至 `main`，後續擴充分支為 `feature/quiz-extensions`，實際狀態以 Git／PR 為準。Node.js 需 24 或更新版本。啟動、Cloud 設定及命令見 README.md；不要沿用別台裝置的 bundled runtime 絕對路徑。
+
+另一個 change `classroom-quiz-guided-notes` 不在這次工作依據內，不自動讀取、合併、修改或刪除它。若後續使用者另行指定，才切換工作目標。
+
+## 3. 在不同裝置接續
+
+1. 確認目前路徑是所需專案根目錄，檢查檔案與未提交修改；有 Git 時查看分支、工作樹及未合併工作，不覆蓋其他人的修改。Git 初始化、remote、分支及實際啟動命令以該裝置狀態為準。
+2. 確認 CLI：`openspec --version`。原裝置使用 2.1.1 獨立版；新裝置不假設同一絕對安裝路徑或相同 Node 版本，依實際 CLI 的 `--help` 操作。
+3. 執行 `openspec list --json`，再查指定 change 的狀態。若 change 已歸檔，從實際 archive 路徑與同步後 `openspec/specs/` 找到來源，不重建同名產物。
+4. 讀取當前任務相關的 proposal、能力 spec、design 及 tasks；原生 skills 在 `.agents/skills/`。如果新裝置缺少 skills，使用當時版本的 `openspec init --help`／更新流程配置，不手刻原生技能或覆蓋現有產物。
+5. 查明最後完成項目、實際驗證紀錄及設計確認內容；沒有紀錄就回報未確認，不把 task 勾選或 CLI 的「規劃完成」當作功能驗收成功。
+6. 已獲得 Apply 且 OQ 全數解決，直接依未完成 tasks 接續，不要求重複輸入 Apply。使用者已完成 Google Cloud 與本機 OAuth 設定，後端重啟後仍需老師重新登入；不要讀出秘密或以 mock 代替線上驗收。
+
+可用的唯讀／驗證命令：
+
+```text
+openspec --version
+openspec list --json
+openspec status --change add-local-guided-notes-quiz --json
+openspec validate add-local-guided-notes-quiz --strict
+```
+
+若 CLI 版本或參數不同，查 `--help`，不要僅為符合本文件而降版或重新初始化。OpenSpec 驗證只檢查規劃產物，不代替 build、測試或線上 Google 整合。
+
+## 4. 原生流程與變更同步
+
+依需求使用目前安裝的原生 skills：
+
+- `openspec-explore`：探索目標、範圍與歧義。
+- `openspec-propose`：建立新 change 與 schema 產物。
+- `openspec-update-change`：更新既有規劃並同步一致性。
+- `openspec-apply-change`：依獲確認的設計與 tasks 實作。
+- `openspec-archive-change`：完成驗證後歸檔。
+
+讀取對應 SKILL.md 後操作；命令與產物路徑以實際 `status`／`instructions` 為準。不要手動把未確認事項填成已決議，也不要僅因四類文件存在就執行 Apply 或 Archive。
+
+共同基線與本文件由正式產物衍生。更改功能時先處理上游產物，再同步受影響的協調摘要；只更新摘要不等於已變更 spec。更新這兩份輔助文件不應新增行為需求或改寫未相關的 change。
+
+## 5. 接續時容易誤解的核心行為
+
+以下僅為導覽，完整契約以能力 specs 與 AC 為準：
+
+- `GNA`：老師 Google OAuth 及試算表清單；直接連網讀寫第一工作表，無檔案下載／重傳替代流程。動態解析，不寫死題數、表名或答案座標；不要求 `{{answer}}`。
+- `QA`：完整題號選題、一批題目共用可選倒數、隨時手動結束、零組也能開始；每場只一個搶答階段，結束再開題須新活動。
+- `GP`：老師建組別編號，學生免登入選活動／未占用組別並取必填不可改組名，顯示「第 X 組-XXX」；一組一瀏覽器工作階段，開始後不能新加入；原瀏覽器可恢復既有身分與已提交狀態。
+- `AS`：同題號全部子題必填並一次送出，每組每題號僅一次；空／缺題答案整筆拒絕，不占次數或順位。按權威接受順序，不判答案正確性。
+- `QR`：老師即時看答案與順位；學生結束前不能取得他組作答狀況或比較順位，結束後師生看相同完整結果；無有效答案標「無人作答」。
+- `GNW`：結束自動回寫最快組全部答案到原區；無人作答不改表；逐題號確認成功、失敗可重試，順位及成功組別不變。
+
+OQ-01～OQ-05 均已解決。格式契約為保留範本表頭、題號／子題與作答結構，Token 僅在後端記憶體，重啟後老師重新登入。來源移位唯一核對後重新定位，有成功答案時覆寫既有值，無人作答不寫入；不得引用先前待決版本。
+
+## 6. 跨組協調方式
+
+以共同需求基線及其來源需求 ID 傳達外部行為，對方仍由自己的正式工具流程產生產物。可不同的內部選型不列為功能衝突；影響選表、題組、倒數、可見性、順位、回寫或錯誤結果的差異要明列。
+
+協調紀錄可附在當次交接說明中：來源 change／需求 ID、已確認行為、另一組差異、待對方確認事項及正式文件位置。沒有回覆不得寫成雙方共識，不補造代表或理由；協調摘要本身不授權代理傳送訊息。
+
+## 7. 機敏資料與驗證紀錄
+
+- 不將真實 `.env`、OAuth 秘密、Access／Refresh Token、密碼或私鑰放入文件、程式提交、截圖與對話；使用不含秘密的範例及設定位置說明。
+- 新裝置自行配置授權及本機秘密，不把原裝置 Token／瀏覽器身分當成應隨 repository 搬移的檔案。
+- 正式 Google 讀寫只能在 API 明確成功後回報成功。測試 fixture、mock 或本機保存不代表線上整合已完成。
+- 每個 task 的驗證方式已寫在 tasks；記錄實際命令／人工操作、結果與未執行原因。未定義的測試命令如實說明，不虛構成功。
+- 完成工作時簡短交接：修改範圍、來源需求／task、驗證結果、未決事項與下一步；只勾選已實際完成的 tasks。
+- 歸檔後更新本文件第 2 節的來源路徑與狀態，保留可攜的相對連結，不固化某台裝置的絕對路徑。
+
+補充（2026-11-24，GP-05／AC-GP-11～13）：原活動結束後，學生可選「加入其他活動」，在準備中的新活動重新選組取名；未結束前禁止切換，同一活動禁止改組改名。歷史答案、順位及回寫紀錄保留，原參與者仍可查看舊結果。新增人工驗收仍以 tasks 4.5 為準。
+
+目前 CLI 已找到本機安裝，可依實際安裝位置執行 OpenSpec 2.1.1，不需重新初始化；主要 change 嚴格驗證已重跑通過，32/33 tasks 完成。以最新 CLI 與 docs/verification.md 為準。
+
+最新驗收彙整：docs/verification.md 已逐一索引 53 個 AC 的測試／使用者人工回報與限制；23 項完整測試通過，主要 change 嚴格驗證通過。32/33 tasks 完成，目前僅 8.4 Demo 與作業交付檢核未完成；未歸檔、未宣稱已完成繳交。Demo 與歸檔依使用者指示暫緩，先保存已驗證版本，再於獨立分支探索擴充。
