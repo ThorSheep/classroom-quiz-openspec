@@ -55,7 +55,7 @@ SQLite 的 activities.payload 保存完整 JSON 快照及階段；groups、submi
 
 ### D-04 CSV 採純序列化與受保護下載
 
-建議新增 `server/csv.ts` 純函式，輸入已保存 snapshot、groups、submissions，輸出 UTF-8 CSV；新增 `GET /api/activities/:id/export.csv`，在序列化前驗證已授權 owner 與 ENDED，錯誤時只回一般錯誤資料，不回 CSV bytes 或檔案標頭。下載使用現有同源 HttpOnly session，不把 Google Token、sid 或授權碼放入下載網址。
+建議新增 `server/csv.ts` 純函式，輸入已保存 snapshot、groups、submissions，輸出 UTF-8 CSV；新增 `GET /api/activities/:id/export.csv`，在序列化前驗證已授權 owner 與 ENDED，錯誤時只回一般錯誤資料，不回 CSV bytes 或檔案標頭。老師在活動清單或活動紀錄選定一個已結束活動後下載，只序列化該 ID 的資料，不提供強制全活動匯出。下載使用現有同源 HttpOnly session，不把 Google Token、sid 或授權碼放入下載網址。
 
 從完整快照依題號與子題原順序輸出，每個子題一列。固定欄位：`題號,子題,題目`。單題子題欄為空；題組填原子題標記。每題 submissions 依整題 rank 排序，每列只取當列子題答案。未作答為已建立組別扣除該題有效 submissions，依組號列於最後；未加入組別也保留，僅組號而無虛構組名。這是「各組」涵蓋既有 groups 清單的工程呈現方案。
 
@@ -73,7 +73,9 @@ SQLite 的 activities.payload 保存完整 JSON 快照及階段；groups、submi
 2,2,水的沸點？,第 1 組-甲組,100°C,第 2 組-乙組,90°C,第 3 組-丙組,未作答
 ```
 
-編碼／輸出方案：UTF-8 BOM、CRLF 列分隔；必要時以雙引號包住欄位，內含雙引號加倍，保留欄位內換行。對使用者輸入開頭可能觸發試算表公式的 `=,+,-,@`、tab 或 CR（含前置空白）以前綴單引號作純文字輸出，僅變換匯出表示，不修改 SQLite 原文或 Google 回寫內容。檔名採伺服器產生的安全活動 ID 加 `-results.csv`，避免把任意活動名稱塞入 HTTP header。
+編碼／輸出方案：UTF-8 BOM、CRLF 列分隔；必要時以雙引號包住欄位，內含雙引號加倍，保留欄位內換行。對使用者輸入開頭可能觸發試算表公式的 `=,+,-,@`、tab 或 CR（含前置空白）以前綴單引號作純文字輸出，僅變換匯出表示，不修改 SQLite 原文或 Google 回寫內容。檔名採使用者確認格式 `搶答結果_活動名稱_活動ID_YYYYMMDD-HHmmss.csv`。由伺服器取所選活動名稱與完整 ID，使用當次匯出時刻，以明確的 `Asia/Taipei` 時區格式化，不依賴主機時區。活動名稱中的 `\ / : * ? " < > |` 與控制字元替換為 `_`，並處理尾端空白／句點；僅處理檔名表示，不修改保存名稱。下載標頭以編碼的 `filename*` 提供中文檔名，另附安全 ASCII fallback，不把原始名稱直接串入 header。
+
+範例：`搶答結果_計概隨堂測驗_a1b2c3d4_20261125-143025.csv`（活動 ID 為示意；實際使用該活動完整識別值）。名稱與時間格式已由使用者確認，字元處理及下載標頭屬實作方案。
 
 不從 DOM 表格匯出：表格是題號欄／組別列，與 CSV 子題列／順位欄不同，也可能只顯示摘要或水平捲動的一部分。CSV 從同一固定資料模型產生，Google 回寫失敗不阻擋下載；除要求老師已建立本機授權狀態外，匯出本身不發 Google API 請求。
 
