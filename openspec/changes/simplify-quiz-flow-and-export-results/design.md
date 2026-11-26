@@ -2,7 +2,7 @@
 
 ## Context
 
-動機與已確認行為見 proposal 及本 change 的四份 specs。基線為 main 的 PR #1／`f3d05e3`，規劃與實作分支為 `feature/quiz-extensions`。既有 `QuizStore.view` 在 PREPARING 向學生回傳 selected／questions；`create`、`reload`、`select` 維護部分題號；`start`、`expire`、`submit` 使用 duration／deadline。前端同時有倒數設定、選題勾選、每題答案清單及準備時題目文字，因此只改畫面無法滿足新契約。
+動機與已確認行為見 proposal 及本 change 的五份 specs。基線為 main 的 PR #1／`f3d05e3`，規劃與實作分支為 `feature/quiz-extensions`。既有 `QuizStore.view` 在 PREPARING 向學生回傳 selected／questions；`create`、`reload`、`select` 維護部分題號；`start`、`expire`、`submit` 使用 duration／deadline。前端同時有倒數設定、選題勾選、每題答案清單及準備時題目文字，因此只改畫面無法滿足新契約。
 
 SQLite 的 activities.payload 保存完整 JSON 快照及階段；groups、submissions、jobs 分開保存。現有資料可支援矩陣及 CSV，但 submissions 尚未保存跨題收件序號，需要相容新增欄位；不需要將匯出內容存成另一份答案資料表。CSV 必須依已保存快照產生，不依賴再次讀取 Sheets。
 
@@ -101,6 +101,28 @@ SQLite 的 activities.payload 保存完整 JSON 快照及階段；groups、submi
 
 Apply 時更新 README、AGENTS.md 與共同需求基線，明確標示本 change 為新的行為來源，原 change 僅提供未被取代規則。這些協調摘要不新增需求或審查門檻。規劃文件隨 `feature/quiz-extensions` 一起提交推送；未審閱的實作不合併 main。
 
+### D-07 名稱關鍵字搜尋與選表即時預覽
+
+目前 GoogleGateway.list 不帶關鍵字並列舉所有試算表；UI 要先取得清單再另按讀取。改為老師輸入非空關鍵字後主動查詢 `GET /api/spreadsheets?keyword=...`。前後端均 trim，空白時不送 Drive 查詢、不回傳全清單；結果僅為該老師授權可讀、未刪除且 MIME type 為 Google Sheets 的相符檔案。學生與未授權者不可搜尋。這裡的「表單」沿用專案既有 Google Sheets Guided Notes，不改為 Google Forms。
+
+工程方案採 Google Drive 名稱搜尋語意（`name contains`），不擴大至內容全文搜尋；UI 說明搜尋試算表名稱，不保證任意位置子字串符合。依 Google 官方說明，name 的 contains 是前綴符合，單引號需跳脫；構造 q 時對反斜線與單引號正確跳脫並透過 URLSearchParams 編碼，不能直接拼接未處理的關鍵字。保留相符結果分頁，不得以先取得全部檔案再於前端過濾達成。參考：[Google Drive 搜尋條件](https://developers.google.com/workspace/drive/api/guides/ref-search-terms)。
+
+搜尋按鈕／Enter 觸發，不在每次輸入自動發出請求；初始顯示搜尋提示，成功無結果、搜尋中及失敗有不同狀態。新搜尋清除舊結果及建立前預覽，防止畫面將舊清單當成新搜尋結果。
+
+選表後自動呼叫原來源讀取流程，不再要求另按讀取；只取第一工作表，老師可預覽全部題號、完整題目與子題，無勾選功能。選表當下清空前一來源快照並停用建立，完成且辨識有效後才啟用；讀取失敗維持不可建立。前端使用請求識別／取消策略忽略過期結果。
+
+後端不能只把每個 session 最晚完成的來源當成建立依據：A 請求晚於 B 回來時仍可能覆蓋 server sources。工程方案為每次成功預覽配置不透明 previewId，綁定老師 session、spreadsheetId 與快照；建立時提交目前選定 spreadsheetId 與 previewId，後端確認快照一致，不一致則明確拒絕重新預覽，不能建立錯表活動。只在老師記憶體快取保存建立前來源；活動建立後依既有規則保存 SQLite 快照，不把老師來源快取提供給學生。
+
+### D-08 活動專屬學生連結
+
+老師建立成功後顯示與提供複製連結，例如前端 URL `/?view=student&activity=<活動ID>`。使用目前前端 origin 或核准 FRONTEND_ORIGIN 產生，不寫死 5173／3101，不建立可對外連線的伺服器，也不把「本機連結」誤稱可在另一台電腦直接使用。只帶活動識別與學生入口參數，不含 sid、Token 或自動分組資料。
+
+沒有既有角色綁定的學生開啟連結時，直接載入該活動加入資訊並顯示選組／填名表單，仍須按加入。建議新增最小 `GET /api/activities/:id/join-info`（或重用相同權限限制的既有加入資訊來源），只回傳活動名稱、階段、可選組別；不能重用會提供題目或完整 ActivityView 的教師來源。無效／不存在顯示錯誤，可返回清單；未參與者遇到已開始／已結束活動顯示不可新加入，不能悄悄轉到其他活動。
+
+URL 只指定目標，不授權角色或覆蓋 session。已加入同活動者恢復原身份與狀態，已結束則依原參與者權限查看結果；已有另一未結束活動者維持原身份並提示不能切換；原活動已結束者可進新活動選組，但按加入前不改 session。老師 session 仍留在老師身分並提示使用獨立學生瀏覽器。參與與一次提交仍由後端驗證，任何舊表單都不能繞過老師已開始的階段限制。
+
+複製連結不等於加入、開始或釋放任何組別。連結入口與原學生活動清單並存，活動回復、名稱不可改、組別唯一占用與題目隔離均共用原驗證。
+
 ## Risks / Trade-offs
 
 - [舊分頁仍送計時／部分選題參數] → 後端拒絕違反新規則的請求並提示更新，不能只移除 UI。
@@ -110,6 +132,9 @@ Apply 時更新 README、AGENTS.md 與共同需求基線，明確標示本 chang
 - [收件序號與每題順位混淆] → 清單明確標示兩種編號，矩陣、成功組別、回寫及 CSV 仍使用每題順位；舊序號未記錄不補造。
 - [CSV 動態欄寬與公式字元] → 純序列化測試矩形欄數、跳脫與安全文字；不改原始答案。
 - [原主規格尚未同步] → 記錄依賴，歸檔前處理同步順序，不將新 delta 驗證成功當成依賴已解除。
+
+- [搜尋／預覽回應競爭造成錯表] → 前端忽略過期請求，後端以 previewId 與來源 ID 核對建立快照，不以最後完成的請求猜測。
+- [直接連結繞過加入或題目隔離] → 只提供最小加入資訊，URL 不改 session／角色，加入時重新驗證活動階段。
 
 ## Migration Plan
 
