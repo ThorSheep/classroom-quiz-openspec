@@ -106,3 +106,5 @@ OQ-01～OQ-05 均已解決。格式契約為保留範本表頭、題號／子題
 本次擴充補充：老師建立後可複製只含活動 ID 的學生本機連結；學生選組、必填取名後按加入，URL 不覆蓋 session。結束後僅擁有且已授權老師可匯出所選單一活動 CSV，逐子題一列、每題順位排序、未作答置後，無收件序號欄；檔名 `搶答結果_活動名稱_活動ID_YYYYMMDD-HHmmss.csv` 使用 Asia/Taipei 匯出時間。規則版本 2，舊 ENDED 範圍保持、舊序號標「未記錄」，舊 PREPARING 改建新活動，舊 RUNNING 須先以舊版結束。
 
 上列 23 項／53 AC／32/33 為原基線歷史記錄，不代表擴充驗收。新的證據以 docs/extension-verification.md 與 CLI 為準。原基線主 specs 尚未同步，未來先處理原基線 sync，再處理本次 deltas；Demo、交付與歸檔仍暫緩。
+
+本次 Apply 接續狀態（2026-11-27）：功能提交 `8dada10` 已推送擴充分支；31 項自動測試、lint／typecheck／build／本 change strict validate 通過。13/21 tasks 完成；其餘 UI／實際下載／Google 複驗待執行。Windows computer-use 受存取權限阻擋，未取得畫面。先按 docs/extension-verification.md 的 M1～M8 驗收，不需重做 Cloud 設定或重問 Apply。

@@ -115,4 +115,4 @@ M8：結束並重啟程序、老師重新授權；結果、兩種編號、回寫
 
 2026-11-27：`npm run lint`、`npm run typecheck`、`npm run build`、`npm test`（31/31）、`openspec validate simplify-quiz-flow-and-export-results --strict`、`git diff --check` 通過。strict validate 仍提示四份 MODIFIED delta 的目標主 spec 不存在，已記錄原基線同步依賴；未歸檔。
 
-已 review 前後端、純 CSV 模組、fixture、文件與 task 差異；原驗證紀錄及未相關 change 無修改。僅提交明列的功能／文件，不包含 .env、資料庫、備份或使用者原有未追蹤作業文件。分支提交與推送待 Git 實際確認後補記。
+已 review 前後端、純 CSV 模組、fixture、文件與 task 差異；原驗證紀錄及未相關 change 無修改。僅提交明列的功能／文件，不包含 .env、資料庫、備份或使用者原有未追蹤作業文件。功能與文件已提交為 `8dada10`，`git push origin feature/quiz-extensions` 成功；沒有合併 main。依 CLI 完成條件勾選 13/21，剩餘 1.4、1.6、2.2、2.3、3.2、4.4、6.1、6.2 均包含本次尚未完成的 UI／實際下載／Google 驗收，程式已建立但不提前勾選。
