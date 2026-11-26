@@ -1,6 +1,6 @@
 # AGENTS.md — 跨裝置接續與跨組協調指南
 
-更新日期：2026-11-24
+更新日期：2026-11-27
 
 定位：由目前 OpenSpec 產物衍生的**低優先級輔助指南**。本文件幫助代理定位工作、接續進度及整理跨組差異，不是額外需求基線或核准門檻。
 
@@ -19,7 +19,9 @@
 
 ## 2. 目前工作入口
 
-主要 change 為 `add-local-guided-notes-quiz`，相對路徑：
+目前 Apply change 為 `simplify-quiz-flow-and-export-results`（擴充分支 `feature/quiz-extensions`）；[tasks](openspec/changes/simplify-quiz-flow-and-export-results/tasks.md)、[specs](openspec/changes/simplify-quiz-flow-and-export-results/specs/)、[design](openspec/changes/simplify-quiz-flow-and-export-results/design.md)、[擴充驗證](docs/extension-verification.md)。已獲本次 Apply，直接接續未完成 tasks，不重問 Apply；程式已建立，實際 UI／Google 複驗待完成，不能當成已全部驗收。
+
+原基線 change 為 `add-local-guided-notes-quiz`，保留歷史來源：
 
 - [proposal](openspec/changes/add-local-guided-notes-quiz/proposal.md)
 - [specs](openspec/changes/add-local-guided-notes-quiz/specs/)
@@ -27,9 +29,9 @@
 - [tasks](openspec/changes/add-local-guided-notes-quiz/tasks.md)
 - [共同需求基線](共同需求基線.md)：方便另一組閱讀的衍生摘要。
 
-本次同步時：6 個能力、24 項需求、53 個情境；程式與自動化測試已建立，設計 OQ 全數解決。前端 React／TypeScript／Vite，後端 Node.js／TypeScript／Express、Socket.IO、SQLite。23 項完整本機回歸測試及 lint／typecheck／build 通過，詳細證據見 docs/verification.md。Google Cloud、真實讀寫、移位、失敗重試及重啟恢復已由使用者人工回報成功；53 個 AC 已建立證據索引，尚缺 Demo／交付，不得宣稱全部驗收完成；最新進度以 CLI 與 tasks 為準。
+原基線驗證時：6 個能力、24 項需求、53 個情境；程式與自動化測試已建立，設計 OQ 全數解決。前端 React／TypeScript／Vite，後端 Node.js／TypeScript／Express、Socket.IO、SQLite。23 項完整本機回歸測試及 lint／typecheck／build 通過，詳細證據見 docs/verification.md。Google Cloud、真實讀寫、移位、失敗重試及重啟恢復已由使用者人工回報成功；53 個 AC 已建立證據索引，尚缺 Demo／交付，不得宣稱全部驗收完成；最新進度以 CLI 與 tasks 為準。
 
-Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）；已驗證版本的來源分支為 `feature/local-guided-notes-quiz`；使用者已要求透過 PR 合併至 `main`，後續擴充分支為 `feature/quiz-extensions`，實際狀態以 Git／PR 為準。Node.js 需 24 或更新版本。啟動、Cloud 設定及命令見 README.md；不要沿用別台裝置的 bundled runtime 絕對路徑。
+Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）；已驗證版本的來源分支為 `feature/local-guided-notes-quiz`；使用者已要求透過 PR 合併至 `main`，目前擴充分支為 `feature/quiz-extensions`，實際狀態以 Git／PR 為準。Node.js 需 24 或更新版本。啟動、Cloud 設定及命令見 README.md；不要沿用別台裝置的 bundled runtime 絕對路徑。
 
 另一個 change `classroom-quiz-guided-notes` 不在這次工作依據內，不自動讀取、合併、修改或刪除它。若後續使用者另行指定，才切換工作目標。
 
@@ -47,8 +49,8 @@ Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/cl
 ```text
 openspec --version
 openspec list --json
-openspec status --change add-local-guided-notes-quiz --json
-openspec validate add-local-guided-notes-quiz --strict
+openspec status --change simplify-quiz-flow-and-export-results --json
+openspec validate simplify-quiz-flow-and-export-results --strict
 ```
 
 若 CLI 版本或參數不同，查 `--help`，不要僅為符合本文件而降版或重新初始化。OpenSpec 驗證只檢查規劃產物，不代替 build、測試或線上 Google 整合。
@@ -71,11 +73,11 @@ openspec validate add-local-guided-notes-quiz --strict
 
 以下僅為導覽，完整契約以能力 specs 與 AC 為準：
 
-- `GNA`：老師 Google OAuth 及試算表清單；直接連網讀寫第一工作表，無檔案下載／重傳替代流程。動態解析，不寫死題數、表名或答案座標；不要求 `{{answer}}`。
-- `QA`：完整題號選題、一批題目共用可選倒數、隨時手動結束、零組也能開始；每場只一個搶答階段，結束再開題須新活動。
+- `GNA`：老師 Google OAuth、非空名稱關鍵字搜尋後才列相符試算表、選表自動完整預覽；直接連網讀寫第一工作表，無檔案下載／重傳替代流程。動態解析，不寫死題數、表名或答案座標；不要求 `{{answer}}`。
+- `QA`：新建／重載固定全題啟用、只由老師手動結束、零組也能開始；每場只一個搶答階段，結束再開題須新活動。
 - `GP`：老師建組別編號，學生免登入選活動／未占用組別並取必填不可改組名，顯示「第 X 組-XXX」；一組一瀏覽器工作階段，開始後不能新加入；原瀏覽器可恢復既有身分與已提交狀態。
 - `AS`：同題號全部子題必填並一次送出，每組每題號僅一次；空／缺題答案整筆拒絕，不占次數或順位。按權威接受順序，不判答案正確性。
-- `QR`：老師即時看答案與順位；學生結束前不能取得他組作答狀況或比較順位，結束後師生看相同完整結果；無有效答案標「無人作答」。
+- `QR`：老師即時看組別列／題號欄順位矩陣與獨立可收合完整答案清單；活動收件序號及每題順位並存，矩陣不提供點擊答案；學生開始前不取得題目，結束前不能取得他組作答狀況、本人順位或收件序號，結束後師生看相同完整結果；無有效答案標「無人作答」。
 - `GNW`：結束自動回寫最快組全部答案到原區；無人作答不改表；逐題號確認成功、失敗可重試，順位及成功組別不變。
 
 OQ-01～OQ-05 均已解決。格式契約為保留範本表頭、題號／子題與作答結構，Token 僅在後端記憶體，重啟後老師重新登入。來源移位唯一核對後重新定位，有成功答案時覆寫既有值，無人作答不寫入；不得引用先前待決版本。
@@ -100,3 +102,7 @@ OQ-01～OQ-05 均已解決。格式契約為保留範本表頭、題號／子題
 目前 CLI 已找到本機安裝，可依實際安裝位置執行 OpenSpec 2.1.1，不需重新初始化；主要 change 嚴格驗證已重跑通過，32/33 tasks 完成。以最新 CLI 與 docs/verification.md 為準。
 
 最新驗收彙整：docs/verification.md 已逐一索引 53 個 AC 的測試／使用者人工回報與限制；23 項完整測試通過，主要 change 嚴格驗證通過。32/33 tasks 完成，目前僅 8.4 Demo 與作業交付檢核未完成；未歸檔、未宣稱已完成繳交。Demo 與歸檔依使用者指示暫緩，先保存已驗證版本，再於獨立分支探索擴充。
+
+本次擴充補充：老師建立後可複製只含活動 ID 的學生本機連結；學生選組、必填取名後按加入，URL 不覆蓋 session。結束後僅擁有且已授權老師可匯出所選單一活動 CSV，逐子題一列、每題順位排序、未作答置後，無收件序號欄；檔名 `搶答結果_活動名稱_活動ID_YYYYMMDD-HHmmss.csv` 使用 Asia/Taipei 匯出時間。規則版本 2，舊 ENDED 範圍保持、舊序號標「未記錄」，舊 PREPARING 改建新活動，舊 RUNNING 須先以舊版結束。
+
+上列 23 項／53 AC／32/33 為原基線歷史記錄，不代表擴充驗收。新的證據以 docs/extension-verification.md 與 CLI 為準。原基線主 specs 尚未同步，未來先處理原基線 sync，再處理本次 deltas；Demo、交付與歸檔仍暫緩。

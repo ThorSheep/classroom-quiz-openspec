@@ -28,7 +28,7 @@ test('AC-GNA-02/04、GNW-07：Google 錯誤轉為可重試說明，不回傳假�
     const g = new GoogleGateway({ clientId: '', clientSecret: '', redirectUri: 'http://localhost:3101/api/auth/google/callback' });
     const client = { request: async () => { throw Object.assign(new Error('fixture-private-detail'), { response: status ? { status } : undefined }); } };
     Object.defineProperty(g, 'clients', { value: new Map([['owner', client]]) });
-    await assert.rejects(g.list('owner'), message);
+    await assert.rejects(g.list('owner', '測試'), message);
     assert.equal(g.authenticated('owner'), status !== 401);
     if (status === 401) Object.defineProperty(g, 'clients', { value: new Map([['owner', client]]) });
     await assert.rejects(g.read('owner', 'fixture'), message);
