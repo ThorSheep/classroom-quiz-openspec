@@ -9,7 +9,7 @@ import type { ActivityView } from '../shared/types.js';
 
 test('結束活動學生收到新活動通知，加入下一場後仍可讀舊結果', async () => {
   const store = new QuizStore(':memory:'); const teacher = store.session(); store.teacher(teacher.id, 'teacher');
-  const one = store.session(); const a = store.create('teacher', '舊活動', 1, ['1'], null, snapshot());
+  const one = store.session(); const a = store.create('teacher', '舊活動', 1, snapshot());
   store.join(one.id, a.id, 1, '舊組'); store.start(a.id); store.submit(one.id, a.id, '1', ['舊答案']); store.end(a.id);
   const fake: GoogleAccess = { authenticated: () => true, read: async () => snapshot(), list: async () => [], write: async () => {} };
   const app = createQuizApp(store, fake, 'http://localhost:5173');
@@ -20,9 +20,10 @@ test('結束活動學生收到新活動通知，加入下一場後仍可讀舊�
   const socket = connect(url, { extraHeaders: { Cookie: `quiz_sid=${one.id}` }, transports: ['websocket'], forceNew: true });
   try {
     await new Promise<void>((done, reject) => { socket.once('connect', done); socket.once('connect_error', reject); });
-    await request(teacher.id, '/source', { spreadsheetId: 'fixture' });
+    const preview = await request(teacher.id, '/source', { spreadsheetId: 'fixture' });
+    const source = await preview.json();
     const changed = new Promise<void>((done, reject) => { const timeout = setTimeout(() => reject(new Error('未收到活動通知')), 2000); socket.once('changed', () => { clearTimeout(timeout); done(); }); });
-    const created = await request(teacher.id, '/activities', { title: '下一場', groups: 2, selected: ['1'], duration: null });
+    const created = await request(teacher.id, '/activities', { title: '下一場', groups: 2, spreadsheetId: source.spreadsheetId, previewId: source.previewId });
     assert.equal(created.status, 201); const next = await created.json() as { id: string }; await changed;
     const list = await (await request(one.id, '/activities')).json() as { id: string }[];
     assert.ok(list.some(x => x.id === next.id)); assert.ok(list.some(x => x.id === a.id));
@@ -39,7 +40,7 @@ test('結束活動學生收到新活動通知，加入下一場後仍可讀舊�
 
 test('fixture 整合：師生資料隔離、Socket.IO 不洩漏他組送出、結束自動回寫與重試', async () => {
   const store = new QuizStore(':memory:'); const teacher = store.session(); store.teacher(teacher.id, 'teacher');
-  const a = store.create('teacher', '整合活動', 2, ['1', '2', '3'], null, snapshot());
+  const a = store.create('teacher', '整合活動', 2, snapshot());
   const one = store.session(); const two = store.session(); store.join(one.id, a.id, 1, '一組'); store.join(two.id, a.id, 2, '二組'); store.start(a.id);
   const written: string[] = []; let fail = true;
   const google: GoogleAccess = { authenticated: () => true, list: async () => [], read: async () => snapshot(), write: async (_owner, _snapshot, q) => { if (q.no === '2' && fail) throw new Error('fixture 網路中斷'); written.push(q.no); } };
@@ -70,7 +71,7 @@ test('fixture 整合：師生資料隔離、Socket.IO 不洩漏他組送出、�
 });
 
 test('fixture HTTP 併發：重複送出只成功一次，各組順位唯一', async () => {
-  const store = new QuizStore(':memory:'); const a = store.create('teacher', '併發測試', 2, ['1'], null, snapshot());
+  const store = new QuizStore(':memory:'); const a = store.create('teacher', '併發測試', 2, snapshot());
   const one = store.session(); const two = store.session(); store.join(one.id, a.id, 1, '甲'); store.join(two.id, a.id, 2, '乙');
   const fake: GoogleAccess = { authenticated: () => false, read: async () => snapshot(), list: async () => [], write: async () => { throw new Error('fixture 未授權'); } };
   const app = createQuizApp(store, fake, 'http://localhost:5173');

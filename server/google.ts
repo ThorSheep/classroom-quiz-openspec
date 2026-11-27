@@ -5,7 +5,7 @@ import type { Snapshot, Question } from '../shared/types.js';
 
 export interface GoogleAccess {
   authenticated(owner: string): boolean;
-  list(owner: string): Promise<{ id: string; name: string }[]>;
+  list(owner: string, keyword: string): Promise<{ id: string; name: string }[]>;
   read(owner: string, id: string): Promise<Snapshot>;
   write(owner: string, snapshot: Snapshot, question: Question, answers: string[]): Promise<void>;
 }
@@ -51,10 +51,12 @@ export class GoogleGateway implements GoogleAccess {
       throw new Error('Google API 或網路暫時無法完成操作；結果未確認，請檢查連線後重試。');
     }
   }
-  async list(owner: string) {
+  async list(owner: string, keyword: string) {
+    if (!keyword.trim()) return [];
+    const escaped = keyword.trim().replaceAll("\\", "\\\\").replaceAll("'", "\\'");
     const files: { id: string; name: string }[] = []; let page = '';
     do {
-      const params = new URLSearchParams({ q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false", fields: 'nextPageToken,files(id,name)', pageSize: '100', orderBy: 'modifiedTime desc' });
+      const params = new URLSearchParams({ q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and name contains '" + escaped + "'", fields: 'nextPageToken,files(id,name)', pageSize: '100', orderBy: 'modifiedTime desc' });
       if (page) params.set('pageToken', page);
       const result = await this.request<{ files?: { id: string; name: string }[]; nextPageToken?: string }>(owner, `https://www.googleapis.com/drive/v3/files?${params}`);
       files.push(...result.files ?? []); page = result.nextPageToken ?? '';
