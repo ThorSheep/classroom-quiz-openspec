@@ -19,7 +19,7 @@
 
 ## 2. 目前工作入口
 
-目前 Apply change 為 `simplify-quiz-flow-and-export-results`（擴充分支 `feature/quiz-extensions`）；[tasks](openspec/changes/simplify-quiz-flow-and-export-results/tasks.md)、[specs](openspec/changes/simplify-quiz-flow-and-export-results/specs/)、[design](openspec/changes/simplify-quiz-flow-and-export-results/design.md)、[擴充驗證](docs/extension-verification.md)。已獲本次 Apply，直接接續未完成 tasks，不重問 Apply；程式已建立，實際 UI／Google 複驗待完成，不能當成已全部驗收。
+目前 Apply change 為 `simplify-quiz-flow-and-export-results`（擴充分支 `feature/quiz-extensions`）；[tasks](openspec/changes/simplify-quiz-flow-and-export-results/tasks.md)、[specs](openspec/changes/simplify-quiz-flow-and-export-results/specs/)、[design](openspec/changes/simplify-quiz-flow-and-export-results/design.md)、[擴充驗證](docs/extension-verification.md)。本次 Apply 已完成實作與驗收，CLI 21/21、all_done；自動檢查及使用者分段 UI／真實 Google 複驗見驗證紀錄。後段保留各次歷史進度，當前狀態以本段及最末段為準；Demo／交付與歸檔仍暫緩。
 
 原基線 change 為 `add-local-guided-notes-quiz`，保留歷史來源：
 

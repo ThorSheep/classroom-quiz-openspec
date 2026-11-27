@@ -1,6 +1,6 @@
 # Tasks
 
-本 change 已於 2026-11-27 收到 Apply，程式已建立並進行驗證；僅在驗證條件實際完成後勾選。分支固定為 `feature/quiz-extensions`；已依本次 Apply 接續實作，不能把原 change 的已驗證狀態視為這次變更已完成。工程方案及歷史相容策略見 design D-01～08。
+本 change 已於 2026-11-27 完成 Apply 實作與驗收，21/21 tasks、all_done；以下勾選均有自動或本次使用者人工證據。分支固定為 `feature/quiz-extensions`；已依本次 Apply 接續實作，不能把原 change 的已驗證狀態視為這次變更已完成。工程方案及歷史相容策略見 design D-01～08。
 
 ## 1. 全題啟用、手動結束與歷史資料相容
 
@@ -51,7 +51,7 @@
 
 ## Apply evidence
 
-自動測試及人工步驟詳見 [擴充驗證紀錄](../../../docs/extension-verification.md)。所有程式入口已建立；含實際畫面／下載／真實 Google 複驗條件而尚未執行的 tasks 保持未勾選。Windows computer-use 被存取權限阻擋，未以 fixture 冒充 UI 或線上驗收。
+自動測試及人工步驟詳見 [擴充驗證紀錄](../../../docs/extension-verification.md)。所有程式入口及驗收已完成；Windows computer-use 曾被存取權限阻擋，後續以本次使用者逐段實際操作回報完成 UI／下載／Google 複驗，未以 fixture 冒充線上驗收。以下保留歷次進度，最新為 21/21。
 
 2026-11-27 使用者已回報「搜尋試算表 → 自動預覽 → 建立活動 → 複製學生連結」正常。已記錄對應正常流程的人工證據；完整例外／重載及學生加入畫面尚待驗收，因此相關 1.4、1.6、2.3、6.1 保持未勾選，13/21 不變。
 

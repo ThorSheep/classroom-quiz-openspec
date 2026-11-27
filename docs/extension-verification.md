@@ -2,7 +2,7 @@
 
 日期：2026-11-27。來源 change：`simplify-quiz-flow-and-export-results`；分支：`feature/quiz-extensions`。
 
-本文件只記錄本次擴充。原版本 53 AC 與使用者回報保留於 [verification.md](verification.md)，不把舊回報當成新功能驗收。程式已建立；完整自動測試 31/31 通過。實際瀏覽器及真實 Google 複驗正分段進行，尚未全數完成；對應 tasks 僅在完整驗證條件滿足後勾選。
+本文件只記錄本次擴充。原版本 53 AC 與使用者回報保留於 [verification.md](verification.md)，不把舊回報當成新功能驗收。程式已建立；完整自動測試 31/31 通過。本次使用者分段實際瀏覽器與真實 Google 複驗已完成，CLI 21/21、all_done。下文保留各階段當時的未完成狀態，當前結論以最末「最終接續狀態」為準。
 
 ## 已執行檢查
 

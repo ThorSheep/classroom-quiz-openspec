@@ -8,6 +8,8 @@
 - Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）。
 - 需求與進度：[本次擴充 change](openspec/changes/simplify-quiz-flow-and-export-results/)、[擴充驗證紀錄](docs/extension-verification.md)。原版本與歷史驗收保留於 [原 change](openspec/changes/add-local-guided-notes-quiz/) 及 [原驗證紀錄](docs/verification.md)。
 
+本次擴充已完成 OpenSpec 21/21 tasks；31 項自動測試與使用者分段瀏覽器／真實 Google 驗收均有紀錄。功能與文件保存在 `feature/quiz-extensions`，Demo／交付及歸檔仍依安排暫緩。
+
 ## 執行環境
 
 使用 **Node.js 24 或更新版本**與 npm；先執行 `node --version`。Node 18 無法執行本專案的 SQLite 與新版 Vite。新裝置從 [Node.js 官方網站](https://nodejs.org/en/download)安裝符合版本，不使用其他裝置的絕對路徑。
