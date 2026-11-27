@@ -2,7 +2,7 @@
 
 日期：2026-11-27。來源 change：`simplify-quiz-flow-and-export-results`；分支：`feature/quiz-extensions`。
 
-本文件只記錄本次擴充。原版本 53 AC 與使用者回報保留於 [verification.md](verification.md)，不把舊回報當成新功能驗收。程式已建立；完整自動測試 31/31 通過。實際瀏覽器及真實 Google 複驗尚未完成，對應 tasks 保持未勾選。
+本文件只記錄本次擴充。原版本 53 AC 與使用者回報保留於 [verification.md](verification.md)，不把舊回報當成新功能驗收。程式已建立；完整自動測試 31/31 通過。實際瀏覽器及真實 Google 複驗正分段進行，尚未全數完成；對應 tasks 僅在完整驗證條件滿足後勾選。
 
 ## 已執行檢查
 
@@ -116,3 +116,11 @@ M8：結束並重啟程序、老師重新授權；結果、兩種編號、回寫
 2026-11-27：`npm run lint`、`npm run typecheck`、`npm run build`、`npm test`（31/31）、`openspec validate simplify-quiz-flow-and-export-results --strict`、`git diff --check` 通過。strict validate 仍提示四份 MODIFIED delta 的目標主 spec 不存在，已記錄原基線同步依賴；未歸檔。
 
 已 review 前後端、純 CSV 模組、fixture、文件與 task 差異；原驗證紀錄及未相關 change 無修改。僅提交明列的功能／文件，不包含 .env、資料庫、備份或使用者原有未追蹤作業文件。功能與文件已提交為 `8dada10`，`git push origin feature/quiz-extensions` 成功；沒有合併 main。依 CLI 完成條件勾選 13/21，剩餘 1.4、1.6、2.2、2.3、3.2、4.4、6.1、6.2 均包含本次尚未完成的 UI／實際下載／Google 驗收，程式已建立但不提前勾選。
+
+## 使用者分段人工驗收（2026-11-27）
+
+使用者回報：「搜尋試算表 → 自動預覽 → 建立活動 → 複製學生連結，這個流程沒有問題」。已確認 M1／M2 的主要操作及 M3 的老師複製連結部分，來源為使用者操作回報，不是代理取得畫面或 fixture 結果。
+
+此回報支持搜尋至建立的正常流程及連結複製；尚未確認空白／無結果、快速切換來源與失敗、重載全題、學生實際開啟連結加入、準備／開始畫面及其他例外情境。1.4、1.6、2.3 及整合 6.1 保持未勾選，總進度仍為 13/21；不將主要流程通過擴張為完整 task 或線上回寫通過。
+
+下一段：兩個獨立學生瀏覽器開啟連結、選組取名加入；確認準備階段及重新整理均無題目，老師開始後才顯示全部題目。

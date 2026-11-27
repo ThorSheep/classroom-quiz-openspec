@@ -108,3 +108,5 @@ OQ-01～OQ-05 均已解決。格式契約為保留範本表頭、題號／子題
 上列 23 項／53 AC／32/33 為原基線歷史記錄，不代表擴充驗收。新的證據以 docs/extension-verification.md 與 CLI 為準。原基線主 specs 尚未同步，未來先處理原基線 sync，再處理本次 deltas；Demo、交付與歸檔仍暫緩。
 
 本次 Apply 接續狀態（2026-11-27）：功能提交 `8dada10` 已推送擴充分支；31 項自動測試、lint／typecheck／build／本 change strict validate 通過。13/21 tasks 完成；其餘 UI／實際下載／Google 複驗待執行。Windows computer-use 受存取權限阻擋，未取得畫面。先按 docs/extension-verification.md 的 M1～M8 驗收，不需重做 Cloud 設定或重問 Apply。
+
+最新人工回報（2026-11-27）：搜尋試算表 → 自動預覽 → 建立活動 → 複製學生連結正常；尚非學生加入／題目隔離或完整 1.6 驗收。進度維持 13/21，下一段驗證兩獨立學生連結加入、準備重整無題目、開始後全題可見。
