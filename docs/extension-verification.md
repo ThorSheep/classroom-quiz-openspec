@@ -189,3 +189,11 @@ task 3.2 的鍵盤展開／收合、切換活動不殘留及多行答案顯示�
 - 人工證據：上述各段使用者回報；代理未宣稱取得自動 UI 截圖，也未把 fixture 當作線上 Google 成功。五份 specs 的 52 個情境由前段自動證據索引及相應人工步驟／回報共同追蹤。
 - 文件同步於 feature/quiz-extensions；本次不合併 main。Demo／交付及歸檔依使用者原指示暫緩。
 - 主規格同步依賴仍存在：日後先處理原基線主 specs，再依原生流程同步本次 MODIFIED deltas；all_done 不代表已同步或已歸檔。
+
+## 歸檔與回到 Explore（2026-11-28）
+
+本次擴充已經 PR #2 合併 main，使用者指示先歸檔再回到 Explore。依原生 archive／sync skills，先將原 add-local-guided-notes-quiz 的 6 個能力建立為主規格，再合併本次 5 份 deltas，保留未被修改的需求、情境與既有 Purpose，新增結果 CSV 能力。現行主規格合計 7 個能力、34 項需求、86 個情境，`openspec validate --specs --strict` 全數通過，本次 change 的嚴格驗證亦通過。
+
+本次 9 個產物（含 .openspec.yaml）完整保存在 `openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results/`；tasks 仍 21/21，僅調整移動後的驗收紀錄相對連結。前段「尚未歸檔／主規格尚未同步」為當時歷史狀態，由本段取代。原基線仍 32/33，只同步、不歸檔；Demo／作業交付沒有勾選完成，不修改另一個未相關 change。
+
+歸檔移動時沙箱拒絕清理空來源目錄，經沙箱外授權確認 9 檔完整後只移除空目錄完成歸檔；沒有刪除產物。當前回到 Explore，等下一次需求再建立新功能分支與 change。本次僅規格及文件調整，未修改程式，沿用合併前已重跑通過的 31 項測試、lint／typecheck／build；另執行主規格嚴格驗證與歸檔完整性／連結檢查。

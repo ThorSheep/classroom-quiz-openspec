@@ -6,9 +6,9 @@
 - 後端：Node.js、TypeScript、Express、Socket.IO。
 - 儲存：Node.js `node:sqlite`，活動、組別、已送出答案及回寫紀錄跨程序重啟保存；未送出草稿不保存。
 - Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）。
-- 需求與進度：[本次擴充 change](openspec/changes/simplify-quiz-flow-and-export-results/)、[擴充驗證紀錄](docs/extension-verification.md)。原版本與歷史驗收保留於 [原 change](openspec/changes/add-local-guided-notes-quiz/) 及 [原驗證紀錄](docs/verification.md)。
+- 需求與進度：[本次擴充 change](openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results/)、[擴充驗證紀錄](docs/extension-verification.md)。原版本與歷史驗收保留於 [原 change](openspec/changes/add-local-guided-notes-quiz/) 及 [原驗證紀錄](docs/verification.md)。
 
-本次擴充已完成 OpenSpec 21/21 tasks；31 項自動測試與使用者分段瀏覽器／真實 Google 驗收均有紀錄。功能與文件保存在 `feature/quiz-extensions`，Demo／交付及歸檔仍依安排暫緩。
+本次擴充已完成 OpenSpec 21/21 tasks；31 項自動測試與使用者分段瀏覽器／真實 Google 驗收均有紀錄。功能已透過 PR #2 合併 `main`，本次 change 已歸檔，現行需求見 [主規格](openspec/specs/)。原基線 Demo／交付仍未完成，下一次迭代回到 Explore。
 
 ## 執行環境
 
@@ -97,7 +97,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-openspec validate simplify-quiz-flow-and-export-results --strict
+openspec validate --specs --strict
 ```
 
 `tests/fixtures.ts` 與測試注入的 GoogleAccess 只用於明確標示的本機測試，正式程式沒有 mock 開關、假老師登入或固定題庫。測試可驗證動態定位、SQLite 恢復、手動結束、重送、角色隔離及重試；**不能證明 Google 線上讀寫已完成**。原版本真實線上驗收已由使用者回報；本次擴充的實際瀏覽器與 Google 複驗另列於擴充驗證紀錄，不沿用舊回報宣稱新功能已驗收。

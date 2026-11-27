@@ -19,7 +19,11 @@
 
 ## 2. 目前工作入口
 
-目前 Apply change 為 `simplify-quiz-flow-and-export-results`（擴充分支 `feature/quiz-extensions`）；[tasks](openspec/changes/simplify-quiz-flow-and-export-results/tasks.md)、[specs](openspec/changes/simplify-quiz-flow-and-export-results/specs/)、[design](openspec/changes/simplify-quiz-flow-and-export-results/design.md)、[擴充驗證](docs/extension-verification.md)。本次 Apply 已完成實作與驗收，CLI 21/21、all_done；自動檢查及使用者分段 UI／真實 Google 複驗見驗證紀錄。後段保留各次歷史進度，當前狀態以本段及最末段為準；Demo／交付與歸檔仍暫緩。
+目前工作狀態：已回到 **Explore**，等待下一次迭代需求；不建立新功能分支或新 change，等使用者提出需求後再依原生流程處理。
+
+本次擴充 `simplify-quiz-flow-and-export-results` 已完成 21/21、經 [PR #2](https://github.com/ThorSheep/classroom-quiz-openspec/pull/2) 合併 main，並於 2026-11-28 歸檔至 [openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results](openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results/)。現行行為以 [主規格](openspec/specs/) 的 7 個能力／34 項需求／86 個情境為準；[驗收證據](docs/extension-verification.md) 保留本次人工與自動化來源。
+
+原基線先同步主規格但未歸檔，仍為 32/33，僅 Demo／交付未完成；不要因新擴充已歸檔就將原基線標成完成。後段各次進度為歷史紀錄，以本段及最末接續狀態為準。
 
 原基線 change 為 `add-local-guided-notes-quiz`，保留歷史來源：
 
@@ -49,8 +53,8 @@ Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/cl
 ```text
 openspec --version
 openspec list --json
-openspec status --change simplify-quiz-flow-and-export-results --json
-openspec validate simplify-quiz-flow-and-export-results --strict
+openspec list --specs
+openspec validate --specs --strict
 ```
 
 若 CLI 版本或參數不同，查 `--help`，不要僅為符合本文件而降版或重新初始化。OpenSpec 驗證只檢查規劃產物，不代替 build、測試或線上 Google 整合。
@@ -128,3 +132,5 @@ OQ-01～OQ-05 均已解決。格式契約為保留範本表頭、題號／子題
 最新接續：使用者確認回寫失敗、修復重試與 CSV 正常；19/21 不變，4.4／6.2 僅剩本次程序重啟重新授權後資料與 CSV 一致性。重啟時僅處理本專案擁有的程序，不停止不明埠號程序；保留資料庫及學生瀏覽器身分。
 
 最新最終接續狀態：使用者確認「重啟恢復與 CSV 正常」，4.4、6.2 完成，本次擴充 **21/21 tasks、all_done**，取代前段所有未完成進度。程式自動檢查與分段真實人工驗收均有 docs/extension-verification.md 證據；本次實作及驗收完成，功能／文件同步擴充分支。Demo／交付、main 合併及歸檔尚未執行；依原指示暫緩 Demo／歸檔，未來先解決原主規格同步依賴，不重問或重做已完成驗收。
+
+最新歸檔接續（2026-11-28）：本次擴充已歸檔、主規格已完成依序同步，先前缺少主規格的阻擋已解除。現在從 main 回到 Explore，下一需求確定後才建立新分支與 change；原基線 Demo／交付仍未完成，classroom-quiz-guided-notes 未動。
