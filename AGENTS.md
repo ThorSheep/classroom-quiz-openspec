@@ -17,6 +17,8 @@
 
 本指南不改變工具本身的操作限制，也不宣稱另一小組已核准或採用目前需求。不額外要求重複許可、固定回覆模板、Issue 建立或特定人員核准；依使用者授權及當前原生工作流程執行。
 
+功能迭代分支統一使用 `feature/<小寫英文用途，以連字號分隔>`，沿用 `feature/local-guided-notes-quiz` 與 `feature/quiz-extensions` 的命名方式，不混用 `codex/` 前綴。本次規劃分支為 `feature/teacher-workspace-and-google-auth`；正式文件位於 `openspec/changes/refresh-teacher-workspace-and-google-auth/`，已產生四類規劃產物，0/20 tasks，尚待文件確認後另行 Apply。
+
 ## 2. 目前工作入口
 
 目前工作狀態：已回到 **Explore**，等待下一次迭代需求；不建立新功能分支或新 change，等使用者提出需求後再依原生流程處理。

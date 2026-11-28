@@ -30,4 +30,4 @@
 - 前端主要涉及 `client/main.tsx`、`client/style.css`，共用型別涉及 `shared/types.ts`；後端涉及 `server/app.ts`、`server/google.ts`、`server/store.ts`，並擴充現有 Google／API／SQLite 測試。
 - 目前 OAuth 使用記憶體憑證、`select_account` 與 `access_type=offline`，但未提供切換／中斷端點，且 session 不能直接改老師 owner；建立資料沒有時間欄位。這些是已觀察到的限制，閒置失效的確切原因尚未證實，需以具體過期／刷新測試及真實操作驗證，不預設所有失效都是 Token 正常到期。
 - 不新增外部可連線部署、不保存 Google Token 到 SQLite；保留直接線上 Sheets 讀寫、全題手動結束、整題必填一次送出、權限隔離、每題順位與收件序號並存。CSV 欄位、每題順位排序與固定檔名契約不變。
-- 分支為 `codex/teacher-workspace-and-google-auth`。本次只產生規劃文件；未清理資料、未實作功能。文件確認並另行獲得 Apply 後才執行；原基線 Demo／交付及其他未相關 change 不在範圍內。
+- 分支為 `feature/teacher-workspace-and-google-auth`。本次只產生規劃文件；未清理資料、未實作功能。文件確認並另行獲得 Apply 後才執行；原基線 Demo／交付及其他未相關 change 不在範圍內。

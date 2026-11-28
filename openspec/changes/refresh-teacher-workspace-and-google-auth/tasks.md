@@ -1,6 +1,6 @@
 # Tasks
 
-本次只完成規劃，以下均未實作。分支：`codex/teacher-workspace-and-google-auth`。文件確認並收到新的 Apply 後接續；先前迭代的 Apply／21 項完成紀錄不代表本次已授權實作或驗收。工程方案見 design D-01～07。
+本次只完成規劃，以下均未實作。分支：`feature/teacher-workspace-and-google-auth`。文件確認並收到新的 Apply 後接續；先前迭代的 Apply／21 項完成紀錄不代表本次已授權實作或驗收。工程方案見 design D-01～07。
 
 ## 1. 建立時間與一次性資料遷移
 
