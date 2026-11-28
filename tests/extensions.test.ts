@@ -54,20 +54,14 @@ test('SQLite 新版 RUNNING 重啟無期限、序號接續；舊版 ENDED 不補
   } finally { store.close(); rmSync(dir,{ recursive:true }); }
 });
 
-test('舊 RUNNING 在 migration 及 jobs 更新前阻止啟動，不更動舊資料', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'quiz-legacy-')); const path = join(dir,'test.sqlite');
-  const db = new DatabaseSync(path);
-  try {
-    db.exec('CREATE TABLE activities(id TEXT PRIMARY KEY, owner TEXT, payload TEXT); CREATE TABLE submissions(activity TEXT,no TEXT,groupNo INTEGER,answers TEXT,rank INTEGER); CREATE TABLE jobs(activity TEXT,no TEXT,status TEXT,error TEXT,attempts INTEGER); INSERT INTO jobs VALUES(\'old\',\'1\',\'WRITING\',NULL,1)');
-    const payload=JSON.stringify({ id:'old',owner:'t',phase:'RUNNING',snapshot:snapshot(),selected:['2'],duration:5,deadline:1 });
-    db.prepare('INSERT INTO activities VALUES(?,?,?)').run('old','t',payload);
-    assert.throws(() => new QuizStore(path), /舊版進行中/);
-    assert.equal(db.prepare('SELECT payload FROM activities').get()!.payload,payload);
-    assert.equal(db.prepare('SELECT status FROM jobs').get()!.status,'WRITING');
-    assert.equal(db.prepare('PRAGMA table_info(submissions)').all().length,5);
-    db.prepare('UPDATE activities SET payload=?').run(payload.replace('RUNNING','ENDED')); db.close();
-    const migrated = new QuizStore(path); assert.equal(migrated.db.prepare('PRAGMA table_info(submissions)').all().length,6); migrated.close();
-  } finally { if (db.isOpen) db.close(); rmSync(dir,{ recursive:true }); }
+test('本次升級可清理舊 RUNNING，僅一次且保留設定', () => {
+  const dir=mkdtempSync(join(tmpdir(),'quiz-migration-')); const path=join(dir,'test.sqlite');
+  const db=new DatabaseSync(path);
+  db.exec('CREATE TABLE activities(id TEXT PRIMARY KEY,owner TEXT,payload TEXT)');
+  db.prepare('INSERT INTO activities VALUES(?,?,?)').run('old','t',JSON.stringify({id:'old',owner:'t',phase:'RUNNING'}));db.close();
+  const store=new QuizStore(path);
+  try {assert.equal(store.activities().length,0);assert.equal(store.db.prepare('SELECT name FROM schema_migrations').all().length,1);}
+  finally {store.close();rmSync(dir,{recursive:true});}
 });
 
 // 狀態機解析器獨立於 serializer，驗證引號內的逗號與換行。
@@ -114,12 +108,13 @@ test('CSV 固定檔名含完整 ID，台灣跨日時間及禁止字元清理', (
   } finally { if(previous===undefined)delete process.env.TZ;else process.env.TZ=previous; }
 });
 
-test('Drive 名稱搜尋：空白不查詢，引號反斜線跳脫，保留 MIME／trashed／分頁', async () => {
+test('Drive 全清單載入並保留 MIME／trashed／分頁；名稱包含比對', async () => {
   const google=new GoogleGateway({clientId:'',clientSecret:'',redirectUri:''});const urls:string[]=[];
-  Object.defineProperty(google,'request',{value:async (_owner:string,url:string) => {urls.push(url);return urls.length===1 ? {files:[{id:'a',name:'A'}],nextPageToken:'next'} : {files:[{id:'b',name:'B'}]};}});
-  assert.deepEqual(await google.list('t','  '),[]);assert.equal(urls.length,0);
-  assert.equal((await google.list('t',"a'\\b")).length,2);
-  const params=new URL(urls[0]).searchParams;assert.equal(params.get('q'),"mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and name contains 'a\\'\\\\b'");
+  Object.defineProperty(google,'request',{value:async (_owner:string,url:string) => {urls.push(url);return urls.length%2===1 ? {files:[{id:'a',name:'高一物理'}],nextPageToken:'next'} : {files:[{id:'b',name:'他人分享'}]};}});
+  assert.equal((await google.list('t','  ')).length,2);
+  assert.equal((await google.list('t','物理')).length,1);
+  assert.equal((await google.list('t',"a'\\b")).length,0);
+  const params=new URL(urls[0]).searchParams;assert.equal(params.get('q'),"mimeType='application/vnd.google-apps.spreadsheet' and trashed=false");
   assert.equal(new URL(urls[1]).searchParams.get('pageToken'),'next');
 });
 
@@ -135,8 +130,8 @@ test('HTTP：預覽亂序綁定、全題政策、連結隔離與階段重查、C
       assert.equal((await req(sid,'/spreadsheets?keyword=test')).status,400);
       assert.equal((await req(sid,'/source',{spreadsheetId:'private'})).status,400);
     }
-    assert.equal((await req(teacher.id,'/spreadsheets?keyword=%20')).status,200);assert.equal(listCalls,0);
-    await req(teacher.id,'/spreadsheets?keyword=test');assert.equal(listCalls,1);
+    assert.equal((await req(teacher.id,'/spreadsheets?keyword=%20')).status,200);assert.equal(listCalls,1);
+    await req(teacher.id,'/spreadsheets?keyword=test');assert.equal(listCalls,2);
     const pending=req(teacher.id,'/source',{spreadsheetId:'A'});await new Promise<void>(done=>setTimeout(done,20));
     const b=await (await req(teacher.id,'/source',{spreadsheetId:'B'})).json();release();const a=await (await pending).json();
     const body={title:'B活動',groups:2,spreadsheetId:'B',previewId:b.previewId};

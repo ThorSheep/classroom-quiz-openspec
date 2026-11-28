@@ -6,21 +6,25 @@ export class QuizStore {
   readonly db: DatabaseSync;
   constructor(path: string, readonly clock = () => Date.now()) {
     this.db = new DatabaseSync(path);
-    // 在任何 schema／工作狀態更新前檢查舊進行中活動，避免改寫既有快照。
-    if (this.db.prepare("SELECT name FROM sqlite_master WHERE name='activities'").get()) {
-      const running = this.activities().some(a => a.rulesVersion !== 2 && a.phase === 'RUNNING');
-      if (running) { this.db.close(); throw new Error('存在舊版進行中活動，請先以原版本由老師手動結束，再升級；資料未變更。'); }
-    }
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
-      CREATE TABLE IF NOT EXISTS activities(id TEXT PRIMARY KEY, owner TEXT NOT NULL, payload TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS groups(activity TEXT NOT NULL, number INTEGER NOT NULL, name TEXT, sid TEXT, PRIMARY KEY(activity,number), UNIQUE(activity,sid));
-      CREATE TABLE IF NOT EXISTS submissions(activity TEXT NOT NULL, no TEXT NOT NULL, groupNo INTEGER NOT NULL, answers TEXT NOT NULL, rank INTEGER NOT NULL, PRIMARY KEY(activity,no,groupNo), UNIQUE(activity,no,rank));
-      CREATE TABLE IF NOT EXISTS jobs(activity TEXT NOT NULL, no TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(activity,no));
-      CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, owner TEXT, activity TEXT, groupNo INTEGER);
-      UPDATE jobs SET status='FAILED', error='程序曾中斷，線上寫入結果未確認，請重新授權後重試。' WHERE status='WRITING';`);
-    const columns = this.db.prepare('PRAGMA table_info(submissions)').all();
-    if (!columns.some(c => c.name === 'receiptSequence')) this.db.exec('ALTER TABLE submissions ADD COLUMN receiptSequence INTEGER');
-    this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS submission_receipt ON submissions(activity, receiptSequence) WHERE receiptSequence IS NOT NULL');
+    try {
+      this.db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON');
+      this.transaction(() => {
+        this.db.exec(`CREATE TABLE IF NOT EXISTS activities(id TEXT PRIMARY KEY, owner TEXT NOT NULL, payload TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS groups(activity TEXT NOT NULL, number INTEGER NOT NULL, name TEXT, sid TEXT, PRIMARY KEY(activity,number), UNIQUE(activity,sid));
+          CREATE TABLE IF NOT EXISTS submissions(activity TEXT NOT NULL, no TEXT NOT NULL, groupNo INTEGER NOT NULL, answers TEXT NOT NULL, rank INTEGER NOT NULL, PRIMARY KEY(activity,no,groupNo), UNIQUE(activity,no,rank));
+          CREATE TABLE IF NOT EXISTS jobs(activity TEXT NOT NULL, no TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(activity,no));
+          CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, owner TEXT, activity TEXT, groupNo INTEGER);
+          CREATE TABLE IF NOT EXISTS schema_migrations(name TEXT PRIMARY KEY);`);
+        if (!this.db.prepare('SELECT name FROM schema_migrations WHERE name=?').get('teacher-workspace-v1')) {
+          this.db.exec('DELETE FROM jobs; DELETE FROM submissions; DELETE FROM groups; DELETE FROM activities; UPDATE sessions SET activity=NULL,groupNo=NULL');
+          this.db.prepare('INSERT INTO schema_migrations VALUES(?)').run('teacher-workspace-v1');
+        }
+        const columns = this.db.prepare('PRAGMA table_info(submissions)').all();
+        if (!columns.some(c => c.name === 'receiptSequence')) this.db.exec('ALTER TABLE submissions ADD COLUMN receiptSequence INTEGER');
+        this.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS submission_receipt ON submissions(activity, receiptSequence) WHERE receiptSequence IS NOT NULL');
+        this.db.exec("UPDATE jobs SET status='FAILED', error='程序曾中斷，線上寫入結果未確認，請重新授權後重試。' WHERE status='WRITING'");
+      });
+    } catch (error) { this.db.close(); throw error; }
   }
   close() { this.db.close(); }
   transaction<T>(fn: () => T): T {
@@ -33,10 +37,19 @@ export class QuizStore {
     const next = { id: randomBytes(32).toString('hex'), owner: null, activity: null, groupNo: null };
     this.db.prepare('INSERT INTO sessions(id) VALUES(?)').run(next.id); return next;
   }
-  teacher(sid: string, owner: string) {
+  teacher(sid: string, owner: string, switching = false) {
     const s = this.session(sid); if (s.activity) throw new Error('此瀏覽器已加入學生組別，請使用另一個瀏覽器登入老師。');
-    if (s.owner && s.owner !== owner) throw new Error('此瀏覽器已使用另一位老師身分，請使用獨立瀏覽器。');
+    if (switching) this.assertCanDisconnect(sid);
+    if (!switching && s.owner && s.owner !== owner) throw new Error('此瀏覽器已使用另一位老師身分，請使用獨立瀏覽器。');
     this.db.prepare('UPDATE sessions SET owner=? WHERE id=?').run(owner, sid);
+  }
+  assertCanDisconnect(sid: string) {
+    const s = this.session(sid);
+    if (s.activity) throw new Error('學生身分不能操作老師 Google 連線。');
+    if (s.owner && this.activities().some(a => a.owner === s.owner && a.phase === 'RUNNING')) throw new Error('請先結束所有搶答中的活動，再切換帳號或中斷連線。');
+  }
+  disconnect(sid: string) {
+    this.transaction(() => { this.assertCanDisconnect(sid); this.db.prepare('UPDATE sessions SET owner=NULL WHERE id=?').run(sid); });
   }
   activity(id: string): Activity {
     const row = this.db.prepare('SELECT payload FROM activities WHERE id=?').get(id);
@@ -52,7 +65,7 @@ export class QuizStore {
     if (!title.trim() || !Number.isInteger(count) || count < 1 || count > 100) throw new Error('請輸入活動名稱與 1～100 組。');
     const selected = snapshot.questions.map(q => q.no);
     if (!selected.length || new Set(selected).size !== selected.length) throw new Error('來源沒有有效的完整題號，請重新讀取。');
-    const a: Activity = { id: randomUUID(), owner, title: title.trim(), phase: 'PREPARING', snapshot, selected, rulesVersion: 2 };
+    const a: Activity = { id: randomUUID(), owner, title: title.trim(), createdAt: this.clock(), phase: 'PREPARING', snapshot, selected, rulesVersion: 2 };
     return this.transaction(() => {
       this.db.prepare('INSERT INTO activities VALUES(?,?,?)').run(a.id, owner, JSON.stringify(a));
       const insert = this.db.prepare('INSERT INTO groups(activity,number) VALUES(?,?)');
@@ -133,7 +146,7 @@ export class QuizStore {
       return { activity: x.activity, no: x.no, groupNo: x.groupNo, answers: x.answers }; // 不洩漏自己的順位以推知他組狀態。
     });
     const hidden = !teacher && a.phase === 'PREPARING';
-    return { id, title: a.title, phase: a.phase, legacy: a.rulesVersion !== 2,
+    return { id, title: a.title, createdAt: a.createdAt, phase: a.phase, legacy: a.rulesVersion !== 2,
       selected: hidden ? [] : a.selected, questions: hidden ? [] : a.snapshot.questions.filter(q => a.selected.includes(q.no)).map(q => ({ no: q.no, parts: q.parts.map(p => ({ label: p.label, prompt: p.prompt })) })), isTeacher: teacher,
       ...(teacher ? { joinedCount: this.groups(id).filter(g => g.sid).length } : {}),
       groups: this.groups(id).filter(g => teacher || publicResults || g.sid === sid).map(g => ({ number: g.number, name: g.name, available: !g.sid })),

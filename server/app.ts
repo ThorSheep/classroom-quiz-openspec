@@ -21,7 +21,7 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
       accept(null, local && (!origin || origin === frontendOrigin || origin === `http://${req.headers.host}`));
     },
   });
-  const sources = new Map<string, { sid: string; snapshot: Snapshot }>(); let working = false;
+  const sources = new Map<string, { sid: string; owner: string; version: number; snapshot: Snapshot }>(); let working = false;
   app.use((req, res, next) => {
     if (!['localhost', '127.0.0.1', '[::1]'].includes(req.hostname)) return res.status(403).json({ error: '僅允許本機存取。' });
     if (!['GET', 'HEAD'].includes(req.method) && req.headers.origin && req.headers.origin !== frontendOrigin && req.headers.origin !== `http://${req.headers.host}`) return res.status(403).json({ error: '請從本機應用程式操作。' });
@@ -37,7 +37,12 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
   });
   const session = (res: express.Response): Session => res.locals.session;
   const owner = (res: express.Response): string => {
-    const s = session(res); if (!s.owner || !google.authenticated(s.owner)) throw new Error('請老師先使用 Google 帳號登入授權。'); return s.owner;
+    const s = session(res); if (!s.owner || !google.authenticated(s.owner, s.id)) throw new Error('請老師先使用 Google 帳號登入授權。'); return s.owner;
+  };
+  const version = (sid: string) => google instanceof GoogleGateway ? google.version(sid) : 0;
+  const invalidateSources = (sid: string) => { for (const [key,source] of sources) if (source.sid === sid) sources.delete(key); };
+  const checkConnection = (sid: string, who: string, epoch: number) => {
+    if (store.session(sid).owner !== who || !google.authenticated(who, sid) || version(sid) !== epoch) throw new Error('Google 連線已變更，請重新讀取。');
   };
   const owns = (res: express.Response, id: string) => { const who = owner(res); if (store.activity(id).owner !== who) throw new Error('無權操作其他老師的活動。'); return who; };
   io.use((socket, next) => {
@@ -49,11 +54,14 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
     const a = store.activity(id);
     for (const socket of io.sockets.sockets.values()) {
       const s = store.session(socket.data.sid as string);
-      const teacher = s.owner === a.owner && !!s.owner && google.authenticated(s.owner);
+      const teacher = s.owner === a.owner && !!s.owner && google.authenticated(s.owner, s.id);
       // 搶答中別組送出不通知學生，避免藉事件時間推知作答狀況。
       const browsing = !s.owner && (!s.activity || store.activity(s.activity).phase === 'ENDED');
       if (teacher || (s.activity === id && (!submitter || s.id === submitter || a.phase === 'ENDED')) || (browsing && a.phase !== 'RUNNING' && !submitter)) socket.emit('changed', { id });
     }
+  };
+  if (google instanceof GoogleGateway) google.onConnectionChange = sid => {
+    for (const socket of io.sockets.sockets.values()) if (socket.data.sid === sid) socket.emit('changed', {});
   };
   async function jobs() {
     if (working) return; working = true;
@@ -75,36 +83,56 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
   }
   app.get('/api/me', (_req, res) => {
     const s = session(res); res.json({ role: s.activity ? 'student' : s.owner ? 'teacher' : 'guest', activity: s.activity,
-      authenticated: !!s.owner && google.authenticated(s.owner), googleConfigured: google instanceof GoogleGateway ? google.configured : false });
+      authenticated: !!s.owner && google.authenticated(s.owner, s.id), connection: `${s.owner ?? 'guest'}:${version(s.id)}`, account: google instanceof GoogleGateway ? google.profile(s.id) : null, hasRunning: !!s.owner && store.activities().some(a => a.owner === s.owner && a.phase === 'RUNNING'), googleConfigured: google instanceof GoogleGateway ? google.configured : false });
   });
-  app.get('/api/auth/google', (_req, res) => {
+  app.get('/api/auth/google', (req, res) => {
     if (!(google instanceof GoogleGateway)) throw new Error('此執行環境不提供 Google 登入。');
-    if (session(res).activity) throw new Error('此瀏覽器已加入學生組別，請用另一個瀏覽器登入老師。');
-    res.redirect(google.begin(session(res).id));
+    const s = session(res);
+    if (s.activity) throw new Error('此瀏覽器已加入學生組別，請用另一個瀏覽器登入老師。');
+    const intent = req.query.intent ?? (s.owner ? 'reconnect' : 'login');
+    if (!['login','reconnect','switch'].includes(String(intent))) throw new Error('未知的授權操作。');
+    const resolved = intent === 'login' && s.owner ? 'reconnect' : intent as 'login' | 'reconnect' | 'switch';
+    if (resolved === 'switch') store.assertCanDisconnect(s.id);
+    res.redirect(google.begin(s.id, resolved, s.owner));
   });
   app.get('/api/auth/google/callback', async (req, res) => {
     try {
       if (!(google instanceof GoogleGateway) || typeof req.query.code !== 'string' || typeof req.query.state !== 'string') throw new Error('Google 授權已取消，請重新登入。');
-      const who = await google.finish(session(res).id, req.query.state, req.query.code); store.teacher(session(res).id, who);
-      res.redirect(frontendOrigin);
+      await google.finish(session(res).id, req.query.state, req.query.code, (who, intent) => {
+        store.transaction(() => store.teacher(session(res).id, who, intent === 'switch'));
+      });
+      invalidateSources(session(res).id); res.redirect(frontendOrigin);
     } catch { res.redirect(`${frontendOrigin}/?authError=1`); }
   });
-  app.get('/api/spreadsheets', async (req, res) => { const who = owner(res); const keyword = typeof req.query.keyword === 'string' ? req.query.keyword.trim() : ''; res.json(keyword ? await google.list(who, keyword) : []); });
+  app.post('/api/auth/disconnect', (_req, res) => {
+    const sid = session(res).id; store.disconnect(sid);
+    if (google instanceof GoogleGateway) google.disconnect(sid);
+    invalidateSources(sid);
+    for (const socket of io.sockets.sockets.values()) if (socket.data.sid === sid) socket.emit('changed', {});
+    res.json({ ok: true });
+  });
+  app.get('/api/spreadsheets', async (_req, res) => {
+    const who = owner(res), sid = session(res).id, epoch = version(sid);
+    const files = await google.list(who, '', sid); checkConnection(sid, who, epoch); res.json(files);
+  });
   app.post('/api/source', async (req, res) => {
-    const s = await google.read(owner(res), String(req.body.spreadsheetId ?? '')); const previewId = randomUUID(); sources.set(previewId, { sid: session(res).id, snapshot: s });
-    const ownPreviews = [...sources].filter(([,v]) => v.sid === session(res).id);
+    const who = owner(res), sid = session(res).id, epoch = version(sid);
+    const s = await google.read(who, String(req.body.spreadsheetId ?? ''), sid); checkConnection(sid, who, epoch);
+    const previewId = randomUUID(); sources.set(previewId, { sid, owner: who, version: epoch, snapshot: s });
+    const ownPreviews = [...sources].filter(([,v]) => v.sid === sid);
     ownPreviews.slice(0, Math.max(0, ownPreviews.length - 10)).forEach(([key]) => sources.delete(key)); res.json({ ...s, previewId });
   });
   app.get('/api/activities', (_req, res) => {
     const s = session(res);
+    if (s.owner && !google.authenticated(s.owner, s.id)) return res.json([]);
     const canJoin = !s.activity || store.activity(s.activity).phase === 'ENDED';
     res.json(store.activities().filter(a => s.owner ? a.owner === s.owner : store.groups(a.id).some(g => g.sid === s.id) || (canJoin && a.phase === 'PREPARING' && a.rulesVersion === 2))
-      .map(a => ({ id: a.id, title: a.title, phase: a.phase, groups: a.phase === 'PREPARING' ? store.groups(a.id).map(g => ({ number: g.number, available: !g.sid })) : [] })));
+      .sort((a,b) => b.createdAt - a.createdAt).map(a => ({ id: a.id, title: a.title, createdAt: a.createdAt, phase: a.phase, groups: a.phase === 'PREPARING' ? store.groups(a.id).map(g => ({ number: g.number, available: !g.sid })) : [] })));
   });
   app.post('/api/activities', (req, res) => {
     const who = owner(res); const source = sources.get(String(req.body.previewId));
-    if (!source || source.sid !== session(res).id || source.snapshot.spreadsheetId !== req.body.spreadsheetId) throw new Error('預覽已失效或與所選試算表不符，請重新選擇並預覽。');
-    if ('selected' in req.body || 'duration' in req.body || 'deadline' in req.body) throw new Error('新活動固定啟用全部題目，僅由老師手動結束。');
+    if (!source || source.sid !== session(res).id || source.owner !== who || source.version !== version(session(res).id) || source.snapshot.spreadsheetId !== req.body.spreadsheetId) throw new Error('預覽已失效或與所選試算表不符，請重新選擇並預覽。');
+    if ('selected' in req.body || 'duration' in req.body || 'deadline' in req.body || 'createdAt' in req.body) throw new Error('新活動固定啟用全部題目，僅由老師手動結束。');
     const a = store.create(who, String(req.body.title ?? ''), Number(req.body.groups), source.snapshot);
     notify(a.id); res.status(201).json({ id: a.id });
   });
@@ -125,7 +153,7 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
     res.send(exportCsv(a, store.groups(a.id), store.submissions(a.id)));
   });
   app.get('/api/activities/:id', (req, res) => {
-    res.json(store.view(session(res).id, req.params.id, !!session(res).owner && google.authenticated(session(res).owner!)));
+    res.json(store.view(session(res).id, req.params.id, !!session(res).owner && google.authenticated(session(res).owner!, session(res).id)));
   });
   app.post('/api/activities/:id/join', (req, res) => {
     store.join(session(res).id, req.params.id, Number(req.body.number), String(req.body.name ?? '')); notify(req.params.id); res.json({ ok: true });
@@ -133,7 +161,8 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
   app.post('/api/activities/:id/reload', async (req, res) => {
     const who = owns(res, req.params.id); const a = store.activity(req.params.id);
     if (a.phase !== 'PREPARING') throw new Error('開始後不能重新載入。');
-    const next = await google.read(who, a.snapshot.spreadsheetId); store.reload(a.id, next); notify(a.id); res.json({ ok: true });
+    const sid = session(res).id, epoch = version(sid);
+    const next = await google.read(who, a.snapshot.spreadsheetId, sid); checkConnection(sid, who, epoch); store.reload(a.id, next); notify(a.id); res.json({ ok: true });
   });
   app.post('/api/activities/:id/start', (req, res) => { owns(res, req.params.id); store.start(req.params.id); notify(req.params.id); res.json({ ok: true }); });
 
@@ -153,5 +182,5 @@ export function createQuizApp(store: QuizStore, google: GoogleAccess, frontendOr
     res.status(400).json({ error: /SQLITE|UNIQUE constraint|Unexpected token|JSON at position/i.test(message) ? '操作未完成或資料已更新，請重新載入後重試。' : message });
   });
   const timer = setInterval(() => { void jobs(); }, 500); timer.unref();
-  return { app, http, io, jobs, close: async () => { clearInterval(timer); await new Promise<void>(done => io.close(() => done())); store.close(); } };
+  return { app, http, io, jobs, close: async () => { if (google instanceof GoogleGateway) google.onConnectionChange = undefined; clearInterval(timer); await new Promise<void>(done => io.close(() => done())); store.close(); } };
 }
