@@ -8,7 +8,7 @@
 - Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）。
 - 本次來源：[refresh-teacher-workspace-and-google-auth](openspec/changes/refresh-teacher-workspace-and-google-auth/)、[驗收紀錄](docs/workspace-verification.md)。分支 `feature/teacher-workspace-and-google-auth`。
 
-本次已獲 Apply，43 項自動測試及 lint／typecheck／build 通過；使用者已回報主要 UI、兩個老師帳號隔離、線上回寫、移位、失敗重試及重啟恢復正常。真實閒置授權恢復與少數互動邊界仍待驗，詳見本次驗收紀錄，尚不宣稱全部驗收完成。上一輪已驗證歸檔版本與 31 項測試見 [歷史驗收](docs/extension-verification.md)。原基線 Demo／交付仍未完成。
+本次 43 項自動測試及 lint／typecheck／build 通過；使用者逐項回報主要流程後總體確認驗證完成，20/20 tasks、主規格已 Sync，尚未合併 main 或歸檔。逐項與總體回報的證據限制見本次驗收紀錄，不補造閒置時長或操作細節。上一輪已驗證歸檔版本與 31 項測試見 [歷史驗收](docs/extension-verification.md)。原基線 Demo／交付仍未完成。
 
 ## 執行環境
 

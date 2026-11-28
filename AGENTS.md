@@ -21,9 +21,9 @@
 
 ## 2. 目前工作入口
 
-目前工作狀態：`refresh-teacher-workspace-and-google-auth` 正在 **Apply／Verify**，不是等待 Explore。已實作老師單頁工作區、師生移除側欄、學生無歷史介面、頂部固定快速跳轉、全試算表清單及明確預覽確認、Google 同帳號重連／切換／本機中斷、建立時間、新矩陣及分類答案表。使用者已逐項回報主要 UI、兩帳號隔離、搶答限制、程序重啟、移位與失敗重試成功；真實閒置後授權恢復尚待回報，不能用 fixture 或重啟登入代替。最新 14/20 tasks，43/43 測試與 lint／typecheck／build 通過，程式及文件以 `eb45952` 推送本功能分支，剩餘 2.5、3.2、3.3、4.1、4.2、6.2 的證據限制見本次驗證索引。
+目前工作狀態：`refresh-teacher-workspace-and-google-auth` 已完成實作與 Verify，使用者總體回報「目前驗證已完成」後已 **Sync**。20/20 tasks、all_done；43/43 測試與 lint／typecheck／build 通過，主規格及 change 嚴格驗證通過。實作包含老師單頁工作區、師生無側欄、學生無歷史介面、固定頂部快速跳轉、全試算表清單與明確預覽確認、Google 重連／切換／本機中斷、建立時間、新矩陣及分類答案表。V1～V11 為逐項人工回報，最後剩餘情境為使用者總體確認；不補造閒置時長或逐案例操作紀錄，證據限制見本次驗證索引。
 
-已依授權執行一次性舊資料清理，遷移標記已寫入，後續新活動重啟保留經人工確認；不得刪除標記或再次清資料。來源 deltas 尚未同步主規格，本次尚未合併或歸檔。歷史段落中的舊 Explore、倒數、搜尋前綴及升級保留舊活動等摘要不適用本次改版。
+已依授權執行一次性舊資料清理，遷移標記已寫入，後續新活動重啟保留經人工確認；不得刪除標記或再次清資料。來源 deltas 已同步主規格，現有 8 個能力／44 項需求／117 個情境；本次尚未合併或歸檔。下一步依使用者指示進行 PR／main 合併及原生 Archive；不要重做已確認的 Apply／Verify。歷史段落中的舊 Explore、倒數、搜尋前綴及升級保留舊活動等摘要不適用本次改版。
 
 本次擴充 `simplify-quiz-flow-and-export-results` 已完成 21/21、經 [PR #2](https://github.com/ThorSheep/classroom-quiz-openspec/pull/2) 合併 main，並於 2026-11-28 歸檔至 [openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results](openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results/)。現行行為以 [主規格](openspec/specs/) 的 7 個能力／34 項需求／86 個情境為準；[驗收證據](docs/extension-verification.md) 保留本次人工與自動化來源。
 
