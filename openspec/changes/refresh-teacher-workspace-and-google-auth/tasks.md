@@ -1,6 +1,6 @@
 # Tasks
 
-本次已獲使用者 Apply，正在實作與逐項 Verify。分支：`feature/teacher-workspace-and-google-auth`。目前 13/20 tasks 完成，部分人工驗證通過不等於整項 task 完成；證據及待驗項目見 [本次驗證紀錄](../../../docs/workspace-verification.md)。工程方案見 design D-01～07。
+本次已獲使用者 Apply，正在實作與逐項 Verify。分支：`feature/teacher-workspace-and-google-auth`。目前 14/20 tasks 完成，部分人工驗證通過不等於整項 task 完成；證據及待驗項目見 [本次驗證紀錄](../../../docs/workspace-verification.md)。工程方案見 design D-01～07。
 
 ## 1. 建立時間與一次性資料遷移
 
@@ -38,7 +38,7 @@
 
 - [x] 6.1 完成前述 fixture 後停止本專案舊程序，僅依已確認設計啟用一次性真實遷移並建立新測試活動。驗證：AC-QA-14～16 的舊資料已清、設定不變、舊學生可重新加入、新活動重啟不再清除有實際紀錄；不刪先前備份或 Google 檔案。
 - [ ] 6.2 用兩個老師帳號與兩組獨立學生完成單頁、全清單／分享檔／搜尋、預覽確認、授權失效與恢復、階段限制、換回原帳號、表格分類、時間與重啟流程。驗證：本 change 42 個情境逐項有測試或人工證據索引，特別記錄真實閒置／重新授權結果、不同帳號隔離，不以 fixture 冒充 Google 成功。
-- [ ] 6.3 在可編輯範本驗證全題、整題必填一次送出、最快組線上回寫、移位、失敗／重試及 CSV 不回歸，完成 lint／typecheck／build／完整測試與本 change strict validate。驗證：記錄真實命令與 Google 成功回報，更新 AGENTS／共同基線及本次驗收索引為正式產物的衍生摘要，review diff 後僅將相關程式／文件提交推送本分支，不含秘密或資料庫。
+- [x] 6.3 在可編輯範本驗證全題、整題必填一次送出、最快組線上回寫、移位、失敗／重試及 CSV 不回歸，完成 lint／typecheck／build／完整測試與本 change strict validate。驗證：記錄真實命令與 Google 成功回報，更新 AGENTS／共同基線及本次驗收索引為正式產物的衍生摘要，review diff 後僅將相關程式／文件提交推送本分支，不含秘密或資料庫。
 
 ## Workflow follow-up
 
