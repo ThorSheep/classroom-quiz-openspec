@@ -1,6 +1,6 @@
 # AGENTS.md — 跨裝置接續與跨組協調指南
 
-更新日期：2026-11-27
+更新日期：2026-11-28
 
 定位：由目前 OpenSpec 產物衍生的**低優先級輔助指南**。本文件幫助代理定位工作、接續進度及整理跨組差異，不是額外需求基線或核准門檻。
 
@@ -17,9 +17,13 @@
 
 本指南不改變工具本身的操作限制，也不宣稱另一小組已核准或採用目前需求。不額外要求重複許可、固定回覆模板、Issue 建立或特定人員核准；依使用者授權及當前原生工作流程執行。
 
+功能迭代分支統一使用 `feature/<小寫英文用途，以連字號分隔>`，沿用既有命名方式，不混用 `codex/` 前綴。本次來源分支為 `feature/teacher-workspace-and-google-auth`；正式文件已歸檔至 `openspec/changes/archive/2026-11-28-refresh-teacher-workspace-and-google-auth/`。20/20 tasks、Sync 與 Archive 已完成，不重建同名 change 或要求再次 Apply。最新狀態以 Git／PR 及 [本次驗證紀錄](docs/workspace-verification.md) 為準。
+
 ## 2. 目前工作入口
 
-目前工作狀態：已回到 **Explore**，等待下一次迭代需求；不建立新功能分支或新 change，等使用者提出需求後再依原生流程處理。
+目前工作狀態：`refresh-teacher-workspace-and-google-auth` 已完成實作與 Verify，使用者總體回報「目前驗證已完成」後已 **Sync**。20/20 tasks、all_done；43/43 測試與 lint／typecheck／build 通過，主規格及 change 嚴格驗證通過。實作包含老師單頁工作區、師生無側欄、學生無歷史介面、固定頂部快速跳轉、全試算表清單與明確預覽確認、Google 重連／切換／本機中斷、建立時間、新矩陣及分類答案表。V1～V11 為逐項人工回報，最後剩餘情境為使用者總體確認；不補造閒置時長或逐案例操作紀錄，證據限制見本次驗證索引。
+
+已依授權執行一次性舊資料清理，遷移標記已寫入，後續新活動重啟保留經人工確認；不得刪除標記或再次清資料。來源 deltas 已同步主規格，現有 8 個能力／44 項需求／117 個情境；本次已歸檔；使用者已要求透過 PR 合併 main，實際合併狀態以 Git／PR 為準。該 PR 合併後回到 Explore，下一需求提出前不建立新分支；不要重做 Apply／Verify／Sync／Archive。歷史段落中的舊 Explore、倒數、搜尋前綴及升級保留舊活動等摘要不適用本次改版。
 
 本次擴充 `simplify-quiz-flow-and-export-results` 已完成 21/21、經 [PR #2](https://github.com/ThorSheep/classroom-quiz-openspec/pull/2) 合併 main，並於 2026-11-28 歸檔至 [openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results](openspec/changes/archive/2026-11-28-simplify-quiz-flow-and-export-results/)。現行行為以 [主規格](openspec/specs/) 的 7 個能力／34 項需求／86 個情境為準；[驗收證據](docs/extension-verification.md) 保留本次人工與自動化來源。
 
@@ -35,7 +39,7 @@
 
 原基線驗證時：6 個能力、24 項需求、53 個情境；程式與自動化測試已建立，設計 OQ 全數解決。前端 React／TypeScript／Vite，後端 Node.js／TypeScript／Express、Socket.IO、SQLite。23 項完整本機回歸測試及 lint／typecheck／build 通過，詳細證據見 docs/verification.md。Google Cloud、真實讀寫、移位、失敗重試及重啟恢復已由使用者人工回報成功；53 個 AC 已建立證據索引，尚缺 Demo／交付，不得宣稱全部驗收完成；最新進度以 CLI 與 tasks 為準。
 
-Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）；已驗證版本的來源分支為 `feature/local-guided-notes-quiz`；使用者已要求透過 PR 合併至 `main`，目前擴充分支為 `feature/quiz-extensions`，實際狀態以 Git／PR 為準。Node.js 需 24 或更新版本。啟動、Cloud 設定及命令見 README.md；不要沿用別台裝置的 bundled runtime 絕對路徑。
+Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）；前兩輪功能已合併 main，本輪使用 `feature/teacher-workspace-and-google-auth`，實際狀態以 Git／PR 為準。Node.js 需 24 或更新版本。啟動、Cloud 設定及命令見 README.md；不要沿用別台裝置的 bundled runtime 絕對路徑。
 
 另一個 change `classroom-quiz-guided-notes` 不在這次工作依據內，不自動讀取、合併、修改或刪除它。若後續使用者另行指定，才切換工作目標。
 
