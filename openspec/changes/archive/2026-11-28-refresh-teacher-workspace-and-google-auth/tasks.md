@@ -1,6 +1,6 @@
 # Tasks
 
-本次已獲使用者 Apply；使用者於 Sync 前總體確認「目前驗證已完成」，目前 20/20 tasks、all_done。分支：`feature/teacher-workspace-and-google-auth`。主規格已 Sync，尚未合併 main 或歸檔；證據來源與回報細節限制見 [本次驗證紀錄](../../../docs/workspace-verification.md)。工程方案見 design D-01～07。
+本次已獲使用者 Apply；使用者於 Sync 前總體確認「目前驗證已完成」，目前 20/20 tasks、all_done。分支：`feature/teacher-workspace-and-google-auth`。主規格已 Sync，尚未合併 main 或歸檔；證據來源與回報細節限制見 [本次驗證紀錄](../../../../docs/workspace-verification.md)。工程方案見 design D-01～07。
 
 ## 1. 建立時間與一次性資料遷移
 

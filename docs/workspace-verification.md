@@ -1,6 +1,6 @@
 # 老師工作區與 Google 授權驗證紀錄
 
-來源：[refresh-teacher-workspace-and-google-auth](../openspec/changes/refresh-teacher-workspace-and-google-auth/)。分支：`feature/teacher-workspace-and-google-auth`。
+來源：[refresh-teacher-workspace-and-google-auth](../openspec/changes/archive/2026-11-28-refresh-teacher-workspace-and-google-auth/)。分支：`feature/teacher-workspace-and-google-auth`。
 
 本文件區分使用者人工回報、自動測試及待驗證項目；不以舊迭代的成功回報取代本次驗收。完整 tasks 仍以 OpenSpec CLI 為準。
 
@@ -241,3 +241,11 @@ V1～V11 為上列使用者人工回報，R1 為程序操作；A1 為自動檢�
 此為使用者總體驗證完成回報，上表及歷史待驗文字保留作為證據沿革；沒有提供真實閒置分鐘數、實際採用自動刷新或重新授權的路徑、各邊界案例的逐筆截圖／操作時間，不補造上述細節，也不將其改寫成代理親自觀察。若需要逐案例可重現的實驗紀錄，可在既有總體確認之外補充，不影響本次獲確認的 Sync。
 
 已使用原生 `openspec-sync-specs` 工作流程，將本 change 的四個能力 deltas 合併至主規格：GNA 修改 2／新增 3、QA 新增 2、QR 修改 2／新增 1，新增 TWS 能力及 4 項需求。未涉及的既有需求與情境保留，既有 Purpose 不被 delta 覆蓋。主規格與 change 嚴格驗證均通過；change 保持 active，尚未進行 Git main 合併或 Archive，Demo／交付仍依原指示暫緩。
+
+## Archive 與 PR 交接
+
+使用者明確要求「同步到分支完成 Archive 並且 PR 合併到 main」後，依原生 archive skill 核對規劃產物完成、20/20 tasks、四份 deltas 與主規格完全相符、歸檔目標無衝突。CLI 的 `archive --skip-specs --yes --json` 兩次回報讀取時路徑變更，未能完成；改依 skill 的移動步驟，在核對工作區內的絕對路徑後使用原生 PowerShell 完成移動。第一次 Move-Item 部分完成後，僅移動剩餘三份檔案到不衝突的目標，並刪除已確認為空的來源目錄，沒有覆寫或丟棄產物。
+
+歸檔位置：`openspec/changes/archive/2026-11-28-refresh-teacher-workspace-and-google-auth/`，完整保留八份來源檔（含 `.openspec.yaml`）；除 tasks 的驗證紀錄相對連結修正外，逐檔 Git blob 核對不變。`openspec list --json` 已不列出本 change，八份主規格嚴格驗證通過。README、AGENTS 及共同基線來源連結已更新。
+
+歸檔提交同步 `feature/teacher-workspace-and-google-auth` 後，依使用者授權建立 PR 合併 main；具體 PR／合併狀態以 GitHub 為準。原基線的 Demo／交付仍未完成，不修改其 32/33 或未相關 change。此 PR 合併後回到 Explore，下一次需求確定前不建立新功能分支。

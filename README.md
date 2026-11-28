@@ -6,9 +6,9 @@
 - 後端：Node.js、TypeScript、Express、Socket.IO。
 - 儲存：Node.js `node:sqlite`，活動、組別、已送出答案及回寫紀錄跨程序重啟保存；未送出草稿不保存。
 - Repository：[ThorSheep/classroom-quiz-openspec](https://github.com/ThorSheep/classroom-quiz-openspec)（私人）。
-- 本次來源：[refresh-teacher-workspace-and-google-auth](openspec/changes/refresh-teacher-workspace-and-google-auth/)、[驗收紀錄](docs/workspace-verification.md)。分支 `feature/teacher-workspace-and-google-auth`。
+- 本次來源：[refresh-teacher-workspace-and-google-auth](openspec/changes/archive/2026-11-28-refresh-teacher-workspace-and-google-auth/)、[驗收紀錄](docs/workspace-verification.md)。分支 `feature/teacher-workspace-and-google-auth`。
 
-本次 43 項自動測試及 lint／typecheck／build 通過；使用者逐項回報主要流程後總體確認驗證完成，20/20 tasks、主規格已 Sync，尚未合併 main 或歸檔。逐項與總體回報的證據限制見本次驗收紀錄，不補造閒置時長或操作細節。上一輪已驗證歸檔版本與 31 項測試見 [歷史驗收](docs/extension-verification.md)。原基線 Demo／交付仍未完成。
+本次 43 項自動測試及 lint／typecheck／build 通過；使用者逐項回報主要流程後總體確認驗證完成，20/20 tasks、主規格已 Sync，已完成 Archive，正依使用者指示透過 PR 合併 main（合併狀態以 Git／PR 為準）。逐項與總體回報的證據限制見本次驗收紀錄，不補造閒置時長或操作細節。上一輪已驗證歸檔版本與 31 項測試見 [歷史驗收](docs/extension-verification.md)。原基線 Demo／交付仍未完成。
 
 ## 執行環境
 
